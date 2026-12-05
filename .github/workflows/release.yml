@@ -19,6 +19,7 @@ jobs:
         shell: cmd
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/*.cpp -o NaagSetup-1.0-win64.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
+          strip --strip-all NaagSetup-1.0-win64.exe
       - uses: actions/upload-artifact@v4
         with:
           name: win64
@@ -38,6 +39,7 @@ jobs:
         shell: msys2 {0}
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/*.cpp -o NaagSetup-1.0-win32.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
+          strip --strip-all NaagSetup-1.0-win32.exe
       - uses: actions/upload-artifact@v4
         with:
           name: win32
@@ -51,6 +53,7 @@ jobs:
       - name: Build naag-nvm-1.0-linux-x64.tar.gz
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -pthread -Iinclude src/*.cpp -o nvm
+          strip --strip-all nvm
           chmod +x nvm
           tar -czf naag-nvm-1.0-linux-x64.tar.gz nvm
       - uses: actions/upload-artifact@v4

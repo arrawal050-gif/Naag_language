@@ -17,5 +17,6 @@ if %ERRORLEVEL% neq 0 (
     echo Build failed!
     exit /b %ERRORLEVEL%
 )
+strip --strip-all D:\Naag_language\bin\nvm.exe >nul 2>&1
 
 echo Build succeeded: D:\Naag_language\bin\nvm.exe
