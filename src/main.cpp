@@ -216,6 +216,10 @@ int main(int argc, char* argv[]) {
             printUsage();
             return 0;
         }
+        if (arg1 == "--version" || arg1 == "-v") {
+            std::cout << "Naag 1.0.0 (NVM v1.0.0)\n";
+            return 0;
+        }
 
         if (arg1 == "--dap") {
             return naag::runDapServer();

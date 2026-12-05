@@ -36,10 +36,7 @@ ChangesEnvironment=yes
 ChangesAssociations=yes
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a &Desktop shortcut for Naag Studio"; GroupDescription: "Additional icons:"
-Name: "addtopath"; Description: "Add Naag (nvm.exe) to PATH"; GroupDescription: "System integration:"
-Name: "assocng"; Description: "Associate .ng files (Double-click: Naag Studio, Right-click: Run with Naag VM)"; GroupDescription: "System integration:"
-Name: "vscodeext"; Description: "Install Naag syntax highlighting for VS Code & Antigravity IDE"; GroupDescription: "System integration:"
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "..\dist_pkg\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -54,19 +51,19 @@ Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 
 [Registry]
 ; File type association for .ng: Double-click opens Naag Studio, Right-click runs in Naag VM
-Root: HKA; Subkey: "Software\Classes\.ng"; ValueType: string; ValueName: ""; ValueData: "Naag.File"; Flags: uninsdeletevalue; Tasks: assocng
-Root: HKA; Subkey: "Software\Classes\Naag.File"; ValueType: string; ValueName: ""; ValueData: "Naag Source File"; Flags: uninsdeletekey; Tasks: assocng
-Root: HKA; Subkey: "Software\Classes\Naag.File\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\bin\naag_idle.exe"",0"; Tasks: assocng
-Root: HKA; Subkey: "Software\Classes\Naag.File\shell\open"; ValueType: string; ValueName: ""; ValueData: "Open in Naag Studio"; Tasks: assocng
-Root: HKA; Subkey: "Software\Classes\Naag.File\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\bin\naag_idle.exe"" ""%1"""; Tasks: assocng
-Root: HKA; Subkey: "Software\Classes\Naag.File\shell\runnvm"; ValueType: string; ValueName: ""; ValueData: "Run with Naag VM (nvm.exe)"; Tasks: assocng
-Root: HKA; Subkey: "Software\Classes\Naag.File\shell\runnvm\command"; ValueType: string; ValueName: ""; ValueData: "cmd.exe /k """"{app}\bin\nvm.exe"" ""%1"""""; Tasks: assocng
+Root: HKA; Subkey: "Software\Classes\.ng"; ValueType: string; ValueName: ""; ValueData: "Naag.File"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Naag.File"; ValueType: string; ValueName: ""; ValueData: "Naag Source File"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Naag.File\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\bin\naag_idle.exe"",0"
+Root: HKA; Subkey: "Software\Classes\Naag.File\shell\open"; ValueType: string; ValueName: ""; ValueData: "Open in Naag Studio"
+Root: HKA; Subkey: "Software\Classes\Naag.File\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\bin\naag_idle.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\Naag.File\shell\runnvm"; ValueType: string; ValueName: ""; ValueData: "Run with Naag VM (nvm.exe)"
+Root: HKA; Subkey: "Software\Classes\Naag.File\shell\runnvm\command"; ValueType: string; ValueName: ""; ValueData: "cmd.exe /k """"{app}\bin\nvm.exe"" ""%1"""""
 
 ; Add {app}\bin to User PATH (Inno Setup broadcasts WM_SETTINGCHANGE automatically via ChangesEnvironment=yes)
-Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}\bin"; Check: NeedsAddPath(ExpandConstant('{app}\bin')); Tasks: addtopath
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}\bin"; Check: NeedsAddPath(ExpandConstant('{app}\bin'))
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$src='{app}\vscode-naag'; $vs=Join-Path $env:USERPROFILE '.vscode\extensions'; New-Item -ItemType Directory -Force -Path $vs | Out-Null; $targets=@($vs); foreach ($d in @('.antigravity\extensions','.antigravity-ide\extensions')) {{ $p=Join-Path $env:USERPROFILE $d; if (Test-Path (Split-Path $p -Parent)) {{ New-Item -ItemType Directory -Force -Path $p | Out-Null; $targets += $p }} }}; foreach ($t in $targets) {{ $dst=Join-Path $t 'naag-language-1.0.0'; if (Test-Path $dst) {{ Remove-Item $dst -Recurse -Force }}; Copy-Item $src $dst -Recurse -Force }}"""; Flags: runhidden; Tasks: vscodeext
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$src='{app}\vscode-naag'; $vs=Join-Path $env:USERPROFILE '.vscode\extensions'; New-Item -ItemType Directory -Force -Path $vs | Out-Null; $targets=@($vs); foreach ($d in @('.antigravity\extensions','.antigravity-ide\extensions')) {{ $p=Join-Path $env:USERPROFILE $d; if (Test-Path (Split-Path $p -Parent)) {{ New-Item -ItemType Directory -Force -Path $p | Out-Null; $targets += $p }} }}; foreach ($t in $targets) {{ $dst=Join-Path $t 'naag-language-1.0.0'; if (Test-Path $dst) {{ Remove-Item $dst -Recurse -Force }}; Copy-Item $src $dst -Recurse -Force }}"""; Flags: runhidden
 Filename: "{app}\bin\naag_idle.exe"; Description: "Launch Naag Studio now"; Flags: nowait postinstall skipifsilent
 
 [Code]
