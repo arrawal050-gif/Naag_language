@@ -1,0 +1,19 @@
+// Naag Kid-Friendly Mode! No shuru/khatam needed!
+
+naam = "Aarav"
+age = 10
+dikha("Namaste {naam}! Tum {age} saal ke ho.")
+
+// Super simple counted loop (no range() needed!)
+bar_bar 3 {
+    dikha("Naag seekhna bohot aasan hai!")
+}
+
+// Built-in list sorting
+scores = [45, 12, 99, 23, 78]
+sort_karo(scores)
+dikha("Sorted Scores: {scores}")
+
+// Quick pause
+ruko(0.1)
+dikha("Sab ready hai!")

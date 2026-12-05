@@ -1,0 +1,91 @@
+name: Release Naag (NVM) Multi-Platform Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win64:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build NaagSetup-1.0-win64.exe
+        shell: cmd
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/*.cpp -o NaagSetup-1.0-win64.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win64
+          path: NaagSetup-1.0-win64.exe
+
+  build-win32:
+    name: Windows x86 (32-bit)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup 32-bit MinGW-w64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          install: mingw-w64-i686-gcc
+      - name: Build NaagSetup-1.0-win32.exe
+        shell: msys2 {0}
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/*.cpp -o NaagSetup-1.0-win32.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win32
+          path: NaagSetup-1.0-win32.exe
+
+  build-linux-x64:
+    name: Linux x86_64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build naag-nvm-1.0-linux-x64.tar.gz
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -pthread -Iinclude src/*.cpp -o nvm
+          chmod +x nvm
+          tar -czf naag-nvm-1.0-linux-x64.tar.gz nvm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: naag-nvm-1.0-linux-x64.tar.gz
+
+  build-macos:
+    name: macOS Universal (arm64 + x86_64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build naag-nvm-1.0-macos.tar.gz
+        run: |
+          clang++ -std=c++17 -O2 -Wall -Wextra -arch arm64 -arch x86_64 -Iinclude src/*.cpp -o nvm
+          chmod +x nvm
+          tar -czf naag-nvm-1.0-macos.tar.gz nvm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: naag-nvm-1.0-macos.tar.gz
+
+  release:
+    needs: [build-win64, build-win32, build-linux-x64, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/win64/NaagSetup-1.0-win64.exe
+            artifacts/win32/NaagSetup-1.0-win32.exe
+            artifacts/linux-x64/naag-nvm-1.0-linux-x64.tar.gz
+            artifacts/macos/naag-nvm-1.0-macos.tar.gz

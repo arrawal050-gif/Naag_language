@@ -1,0 +1,25 @@
+// Naag Phase 6: Mario-Style 2D Platformer
+shuru {
+    lao "game"
+    game_window(800, 480, "Naag Mario", "#5c94fc")
+    p = player_banao(60, 300, 32, 42, "#e52521")
+    gravity_lagao(0.65, 13.5)
+    camera_follow(p)
+
+    platform_banao(0, 420, 650, 60, "#43b047")
+    platform_banao(720, 420, 650, 60, "#43b047")
+    platform_banao(220, 320, 140, 24, "#b86f28")
+    platform_banao(440, 250, 150, 24, "#b86f28")
+    platform_banao(820, 310, 160, 24, "#b86f28")
+
+    coin_banao(260, 285, 10)
+    coin_banao(310, 285, 10)
+    coin_banao(500, 215, 20)
+    coin_banao(890, 275, 25)
+    coin_banao(1080, 380, 50)
+
+    enemy_banao(320, 386, 34, 34, 200, 2.2)
+    enemy_banao(840, 386, 34, 34, 240, 2.8)
+
+    game_chalao()
+} khatam

@@ -1,0 +1,41 @@
+// Naag Phase 1 Basics Test
+
+shuru {
+    // Variables and arithmetic
+    a = 15
+    b = 4
+    sum = a + b
+    diff = a - b
+    prod = a * b
+    quot = a / b
+    rem = a % b
+
+    dikha("=== Naag Basics ===")
+    dikha("a = " + a + ", b = " + b)
+    dikha("Sum: " + sum)
+    dikha("Diff: " + diff)
+    dikha("Product: " + prod)
+    dikha("Quotient: " + quot)
+    dikha("Remainder: " + rem)
+
+    // Operator precedence & parentheses
+    expr = (a + b) * 2 - 8 / 4
+    dikha("Precedence (a + b) * 2 - 8 / 4 = " + expr)
+
+    // Booleans, comparisons, and logical operators
+    is_greater = a > b
+    both_true = (a > 10) and (b < 10)
+    negated = not galat
+    nothing = khali
+
+    dikha("a > b: " + is_greater)
+    dikha("both_true: " + both_true)
+    dikha("not galat: " + negated)
+    dikha("nothing: " + nothing)
+
+    // Type conversions
+    num_from_str = number("42") + 8
+    str_from_num = text(100) + "%"
+    dikha("number(\"42\") + 8 = " + num_from_str)
+    dikha("text(100) + \"%\" = " + str_from_num)
+} khatam

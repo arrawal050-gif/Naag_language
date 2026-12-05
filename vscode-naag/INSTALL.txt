@@ -1,0 +1,20 @@
+Naag Language Support Extension — Installation Guide
+=====================================================
+
+1. For VS Code:
+   Copy the entire `vscode-naag` folder into:
+     %USERPROFILE%\.vscode\extensions\naag-language-1.0.0
+
+   PowerShell command:
+     Copy-Item -Recurse -Force "D:\Naag_language\vscode-naag" "$env:USERPROFILE\.vscode\extensions\naag-language-1.0.0"
+
+2. For Antigravity:
+   Copy the entire `vscode-naag` folder into:
+     %USERPROFILE%\.antigravity\extensions\naag-language-1.0.0
+
+   PowerShell command:
+     Copy-Item -Recurse -Force "D:\Naag_language\vscode-naag" "$env:USERPROFILE\.antigravity\extensions\naag-language-1.0.0"
+
+3. Reload the editor:
+   Press Ctrl+Shift+P -> run "Developer: Reload Window".
+   Any `.ng` file will now automatically use Naag syntax highlighting.

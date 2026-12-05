@@ -1,0 +1,281 @@
+#include "token.hpp"
+
+#include <cctype>
+#include <stdexcept>
+#include <unordered_map>
+
+namespace naag {
+
+namespace {
+const std::unordered_map<std::string, TokenType> kKeywords = {
+    {"shuru", TokenType::SHURU},     {"khatam", TokenType::KHATAM},
+    {"dikha", TokenType::DIKHA},     {"puch", TokenType::PUCH},
+    {"number", TokenType::NUMBER},   {"text", TokenType::TEXT},
+    {"sahi", TokenType::SAHI},       {"galat", TokenType::GALAT},
+    {"khali", TokenType::KHALI},     {"and", TokenType::AND},
+    {"or", TokenType::OR},           {"not", TokenType::NOT},
+    {"agar", TokenType::AGAR},       {"nahi_to", TokenType::NAHI_TO},
+    {"warna", TokenType::WARNA},     {"jab_tak", TokenType::JAB_TAK},
+    {"bas_kar", TokenType::BAS_KAR}, {"agla", TokenType::AGLA},
+    {"kaam", TokenType::KAAM},       {"wapas", TokenType::WAPAS},
+    {"lambai", TokenType::LAMBAI},   {"jodo", TokenType::JODO},
+    {"lao", TokenType::LAO},         {"har_ek", TokenType::HAR_EK},
+    {"in", TokenType::IN},           {"try", TokenType::TRY},
+    {"pakdo", TokenType::PAKDO},     {"random_num", TokenType::RANDOM_NUM},
+    {"bar_bar", TokenType::BAR_BAR}, {"repeat", TokenType::BAR_BAR},
+    {"ruko", TokenType::RUKO},       {"saaf_karo", TokenType::SAAF_KARO},
+    {"sort_karo", TokenType::SORT_KARO}};
+} // namespace
+
+Lexer::Lexer(std::string source) : source_(std::move(source)) {
+  if (source_.size() >= 3 && static_cast<unsigned char>(source_[0]) == 0xEF &&
+      static_cast<unsigned char>(source_[1]) == 0xBB &&
+      static_cast<unsigned char>(source_[2]) == 0xBF) {
+    pos_ = 3;
+  }
+}
+
+bool Lexer::isAtEnd() const { return pos_ >= source_.size(); }
+
+char Lexer::peek() const {
+  if (isAtEnd())
+    return '\0';
+  return source_[pos_];
+}
+
+char Lexer::peekNext() const {
+  if (pos_ + 1 >= source_.size())
+    return '\0';
+  return source_[pos_ + 1];
+}
+
+char Lexer::advance() {
+  char c = source_[pos_++];
+  if (c == '\n') {
+    ++line_;
+  }
+  return c;
+}
+
+void Lexer::skipWhitespaceAndComments() {
+  while (!isAtEnd()) {
+    char c = peek();
+    if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+      advance();
+    } else if (c == '/' && peekNext() == '/') {
+      while (!isAtEnd() && peek() != '\n') {
+        advance();
+      }
+    } else {
+      break;
+    }
+  }
+}
+
+Token Lexer::scanString() {
+  int startLine = line_;
+  advance(); // consume opening '"'
+  std::string value;
+
+  while (!isAtEnd() && peek() != '"') {
+    char c = advance();
+    if (c == '\\') {
+      if (isAtEnd()) {
+        throw std::runtime_error("Line " + std::to_string(startLine) +
+                                 ": Arre yaar! String literal adhoora reh gaya "
+                                 "(unterminated escape).");
+      }
+      char esc = advance();
+      switch (esc) {
+      case 'n':
+        value.push_back('\n');
+        break;
+      case 't':
+        value.push_back('\t');
+        break;
+      case 'r':
+        value.push_back('\r');
+        break;
+      case '\\':
+        value.push_back('\\');
+        break;
+      case '"':
+        value.push_back('"');
+        break;
+      default:
+        value.push_back(esc);
+        break;
+      }
+    } else {
+      value.push_back(c);
+    }
+  }
+
+  if (isAtEnd()) {
+    throw std::runtime_error(
+        "Line " + std::to_string(startLine) +
+        ": Arre yaar! String band karna bhool gaye (missing closing '\"').");
+  }
+
+  advance(); // consume closing '"'
+  return Token{TokenType::STRING_LITERAL, std::move(value), startLine};
+}
+
+Token Lexer::scanNumber() {
+  int startLine = line_;
+  std::string numStr;
+  bool hasDot = false;
+
+  while (!isAtEnd()) {
+    char c = peek();
+    if (std::isdigit(static_cast<unsigned char>(c))) {
+      numStr.push_back(advance());
+    } else if (c == '.' && !hasDot &&
+               std::isdigit(static_cast<unsigned char>(peekNext()))) {
+      hasDot = true;
+      numStr.push_back(advance());
+    } else {
+      break;
+    }
+  }
+
+  return Token{TokenType::NUMBER_LITERAL, std::move(numStr), startLine};
+}
+
+Token Lexer::scanIdentifierOrKeyword() {
+  int startLine = line_;
+  std::string ident;
+
+  while (!isAtEnd()) {
+    char c = peek();
+    if (std::isalnum(static_cast<unsigned char>(c)) || c == '_') {
+      ident.push_back(advance());
+    } else {
+      break;
+    }
+  }
+
+  auto it = kKeywords.find(ident);
+  if (it != kKeywords.end()) {
+    return Token{it->second, std::move(ident), startLine};
+  }
+  return Token{TokenType::IDENTIFIER, std::move(ident), startLine};
+}
+
+std::vector<Token> Lexer::tokenize() {
+  std::vector<Token> tokens;
+
+  while (true) {
+    skipWhitespaceAndComments();
+    if (isAtEnd()) {
+      tokens.push_back(Token{TokenType::END_OF_FILE, "", line_});
+      break;
+    }
+
+    int currentLine = line_;
+    char c = peek();
+
+    if (c == '"') {
+      tokens.push_back(scanString());
+      continue;
+    }
+    if (std::isdigit(static_cast<unsigned char>(c))) {
+      tokens.push_back(scanNumber());
+      continue;
+    }
+    if (std::isalpha(static_cast<unsigned char>(c)) || c == '_') {
+      tokens.push_back(scanIdentifierOrKeyword());
+      continue;
+    }
+
+    advance();
+    switch (c) {
+    case '+':
+      tokens.push_back(Token{TokenType::PLUS, "+", currentLine});
+      break;
+    case '-':
+      tokens.push_back(Token{TokenType::MINUS, "-", currentLine});
+      break;
+    case '*':
+      if (peek() == '*') {
+        advance();
+        tokens.push_back(Token{TokenType::STAR_STAR, "**", currentLine});
+      } else {
+        tokens.push_back(Token{TokenType::STAR, "*", currentLine});
+      }
+      break;
+    case '/':
+      tokens.push_back(Token{TokenType::SLASH, "/", currentLine});
+      break;
+    case '%':
+      tokens.push_back(Token{TokenType::PERCENT, "%", currentLine});
+      break;
+    case '(':
+      tokens.push_back(Token{TokenType::LPAREN, "(", currentLine});
+      break;
+    case ')':
+      tokens.push_back(Token{TokenType::RPAREN, ")", currentLine});
+      break;
+    case '{':
+      tokens.push_back(Token{TokenType::LBRACE, "{", currentLine});
+      break;
+    case '}':
+      tokens.push_back(Token{TokenType::RBRACE, "}", currentLine});
+      break;
+    case '[':
+      tokens.push_back(Token{TokenType::LBRACKET, "[", currentLine});
+      break;
+    case ']':
+      tokens.push_back(Token{TokenType::RBRACKET, "]", currentLine});
+      break;
+    case ',':
+      tokens.push_back(Token{TokenType::COMMA, ",", currentLine});
+      break;
+    case ':':
+      tokens.push_back(Token{TokenType::COLON, ":", currentLine});
+      break;
+    case '=':
+      if (peek() == '=') {
+        advance();
+        tokens.push_back(Token{TokenType::EQUAL_EQUAL, "==", currentLine});
+      } else {
+        tokens.push_back(Token{TokenType::EQUAL, "=", currentLine});
+      }
+      break;
+    case '!':
+      if (peek() == '=') {
+        advance();
+        tokens.push_back(Token{TokenType::BANG_EQUAL, "!=", currentLine});
+      } else {
+        throw std::runtime_error("Line " + std::to_string(currentLine) +
+                                 ": Samajh nahi aaya '!' — kya aap 'not' ya "
+                                 "'!=' likhna chahte the?");
+      }
+      break;
+    case '>':
+      if (peek() == '=') {
+        advance();
+        tokens.push_back(Token{TokenType::GREATER_EQUAL, ">=", currentLine});
+      } else {
+        tokens.push_back(Token{TokenType::GREATER, ">", currentLine});
+      }
+      break;
+    case '<':
+      if (peek() == '=') {
+        advance();
+        tokens.push_back(Token{TokenType::LESS_EQUAL, "<=", currentLine});
+      } else {
+        tokens.push_back(Token{TokenType::LESS, "<", currentLine});
+      }
+      break;
+    default:
+      throw std::runtime_error("Line " + std::to_string(currentLine) +
+                               ": Anjaan character mila: '" +
+                               std::string(1, c) + "'");
+    }
+  }
+
+  return tokens;
+}
+
+} // namespace naag

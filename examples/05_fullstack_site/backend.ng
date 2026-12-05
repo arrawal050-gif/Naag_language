@@ -1,0 +1,63 @@
+// Naag Phase 5: Dict, har_ek, try/pakdo, **, random_num & Fullstack Web
+
+shuru {
+    lao "web"
+
+    // 1. Dict + indexing + assignment
+    user = {"naam": "Anuj", "age": 21}
+    user["city"] = "Indore"
+    dikha("User Dict: " + user)
+
+    // 2. har_ek loop
+    langs = ["Naag", "C++17", "Web"]
+    har_ek item in langs {
+        dikha("Tech: " + item)
+    }
+
+    // 3. try / pakdo error handling
+    try {
+        bad = 10 / 0
+        dikha(bad)
+    } pakdo err {
+        dikha("Pakda gaya error: " + err)
+    }
+
+    // 4. Exponentiation (**) & random_num
+    pow_val = 2 ** 10
+    lucky = random_num(1, 100)
+    dikha("2 ** 10 = " + pow_val + ", Lucky = " + lucky)
+
+    // 5. Fullstack Web Backend
+    static_folder("D:\\Naag_language\\examples\\05_fullstack_site\\frontend")
+
+    kaam home_page() {
+        data = {
+            "title": "Naag Fullstack Portal",
+            "naam": "Anuj",
+            "city": "Indore",
+            "lucky": random_num(1, 100),
+            "pow_val": 2 ** 10
+        }
+        html_bhejo("index.html", data)
+    }
+
+    kaam api_info() {
+        payload = {
+            "language": "Naag",
+            "version": "0.5",
+            "city": "Indore",
+            "features": ["dict", "har_ek", "try/pakdo", "web"]
+        }
+        json_bhejo(payload)
+    }
+
+    kaam api_ping() {
+        json_bhejo({"ok": sahi, "msg": "Pong from Naag!"})
+    }
+
+    route_get("/", home_page)
+    route_get("/api/info", api_info)
+    route_post("/api/ping", api_ping)
+
+    site_chalao(8090)
+} khatam

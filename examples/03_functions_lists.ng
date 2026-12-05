@@ -1,0 +1,43 @@
+// Naag Phase 3: Functions, Recursion & Lists
+
+shuru {
+    kaam factorial(n) {
+        agar n <= 1 {
+            wapas 1
+        }
+        wapas n * factorial(n - 1)
+    }
+
+    kaam fib(n) {
+        agar n <= 1 {
+            wapas n
+        }
+        wapas fib(n - 1) + fib(n - 2)
+    }
+
+    kaam greet(naam) {
+        dikha("Namaste, " + naam + "!")
+    }
+
+    dikha("=== Functions & Recursion ===")
+    dikha("factorial(5) = " + factorial(5))
+    dikha("fib(7) = " + fib(7))
+    res = greet("Naag")
+    dikha("greet return value = " + res)
+
+    dikha("=== Dynamic Lists ===")
+    shehar = [10, 20, "Indore"]
+    dikha("Initial list: " + shehar)
+
+    shehar[1] = "Bhopal"
+    jodo(shehar, "Ujjain")
+    jodo(shehar, 452001)
+
+    dikha("Updated list (lambai = " + lambai(shehar) + "): " + shehar)
+
+    i = 0
+    jab_tak i < lambai(shehar) {
+        dikha("Element[" + i + "] = " + shehar[i])
+        i = i + 1
+    }
+} khatam

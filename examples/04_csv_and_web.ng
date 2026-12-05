@@ -1,0 +1,45 @@
+// Naag Phase 4: Standard Library (math_box, file_box, table, web)
+
+shuru {
+    lao "math_box"
+    lao "file_box"
+    lao "table"
+    lao "web"
+
+    // 1. math_box
+    dikha("=== math_box ===")
+    nums = [10, 25, 40, 15, 30]
+    dikha("Numbers: " + nums)
+    dikha("Total: " + total(nums))
+    dikha("Average: " + average(nums))
+    dikha("Sabse Bada: " + sabse_bada(nums))
+    dikha("Sabse Chhota: " + sabse_chhota(nums))
+    dikha("2^8 = " + power(2, 8))
+    dikha("sqrt(144) = " + root(144))
+
+    // 2. file_box
+    dikha("=== file_box ===")
+    log_path = "D:\\Naag_language\\examples\\naag_log.txt"
+    file_likho(log_path, "Naag Phase 4 Log\n")
+    file_jodo(log_path, "Status: Sab badhiya hai!\n")
+    dikha(file_padho(log_path))
+
+    // 3. table (CSV Engine)
+    dikha("=== table ===")
+    tbl = csv_kholo("D:\\Naag_language\\examples\\students.csv")
+    dikha("Total Students: " + rows_gino(tbl))
+    table_dikhao(tbl)
+
+    toppers = filter_bada(tbl, "Marks", 80)
+    dikha("Toppers (Marks > 80): " + rows_gino(toppers))
+    table_dikhao(toppers)
+    csv_save(toppers, "D:\\Naag_language\\examples\\toppers.csv")
+
+    // 4. web (Local HTTP Server)
+    dikha("=== web ===")
+    page_banao("Naag Student Portal")
+    heading("Namaste from Naag!")
+    para("Total Students: " + rows_gino(tbl) + " | Toppers (>80): " + rows_gino(toppers))
+    button("Click Karo", "Naag Web Server bilkul sahi chal raha hai!")
+    site_chalao(8080)
+} khatam

@@ -1,0 +1,38 @@
+// Naag Standalone Full-Power Demo (JSON, System, Text, Audio, Hardware-ready)
+lao "json_box"
+lao "system"
+lao "text_box"
+lao "file_box"
+lao "awaz"
+
+dikha("=== 1. System & Files ===")
+dikha("Time: " + samay())
+ep_folder = "D:\\audiobook_vankari\\episodes_json"
+agar file_hai(ep_folder) {
+    files = files_dikhao(ep_folder)
+    dikha("Audiobook JSON files found: " + lambai(files))
+    dikha("First file: " + files[0])
+}
+
+dikha("=== 2. JSON Parser & Serializer ===")
+raw_json = "{\"project\": \"Naag\", \"version\": 1.0, \"features\": [\"web\", \"game\", \"ml\", \"hardware\"]}"
+parsed = json_padho(raw_json)
+dikha("Project: " + parsed["project"])
+dikha("Features count: " + lambai(parsed["features"]))
+dikha("Back to JSON: " + json_likho(parsed))
+
+dikha("=== 3. Text Box ===")
+msg = "  Namaste, Indore, Bhopal  "
+clean = saaf_text(msg)
+parts = tukde(clean, ", ")
+dikha("Split: " + parts)
+dikha("Joined: " + jod_do(parts, " -> "))
+dikha("Upper: " + bada(parts[1]))
+
+dikha("=== 4. Shell Command ===")
+out = saaf_text(chalao("echo Naag Standalone OK"))
+dikha("Shell output: {out}")
+
+dikha("=== 5. Audio Beep ===")
+beep(880, 80)
+dikha("All modules verified!")

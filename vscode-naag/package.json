@@ -1,0 +1,87 @@
+{
+  "name": "naag-language",
+  "displayName": "Naag Language Support",
+  "description": "Syntax highlighting and integrated debugger for the Naag programming language (.ng)",
+  "version": "1.0.0",
+  "publisher": "naag-lang",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Debuggers"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "naag",
+        "aliases": [
+          "Naag",
+          "naag"
+        ],
+        "extensions": [
+          ".ng"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "naag",
+        "scopeName": "source.naag",
+        "path": "./syntaxes/naag.tmLanguage.json"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "naag",
+        "label": "Naag Debugger (NVM)",
+        "languages": [
+          "naag"
+        ],
+        "program": "./naag-dap.cmd",
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to the .ng or .ngc file to debug",
+                "default": "${file}"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "description": "Automatically pause on the first line",
+                "default": false
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "naag",
+            "request": "launch",
+            "name": "Debug Current Naag File",
+            "program": "${file}",
+            "stopOnEntry": false
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Naag: Debug Current File",
+            "description": "Launch and debug the active .ng file with NVM",
+            "body": {
+              "type": "naag",
+              "request": "launch",
+              "name": "Debug Current Naag File",
+              "program": "${file}",
+              "stopOnEntry": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

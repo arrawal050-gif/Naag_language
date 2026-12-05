@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A.R. Labs — Applied Intelligence &amp; Open Architectures</title>
+  <meta name="description" content="A.R. Labs creative engineering hub powered standalone by the Naag programming language (NVM).">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark">AR</span>
+        <span class="brand-text">A.R. LABS</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#ecosystem">Ecosystem</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#contact">Collaborate</a>
+      </nav>
+      <div class="status-pill" id="server-status" title="Live Naag Backend Status">
+        <span class="dot"></span>
+        <span>{{engine}}</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">APPLIED INTELLIGENCE · EMBEDDED SYSTEMS · OPEN ARCHITECTURES</div>
+          <h1>Engineering the Next<br><span class="gradient-text">Autonomous Ecosystem.</span></h1>
+          <p class="lead">
+            Official creative engineering hub for <strong>A.R. Labs</strong> — from edge AI hardware and
+            autonomous platforms to our standalone C++17 programming language, <strong>Naag</strong>.
+          </p>
+          <div class="hero-actions">
+            <a href="#ecosystem" class="btn btn-primary">Explore {{project_count}} Projects</a>
+            <a href="#contact" class="btn btn-ghost">Start a Collaboration</a>
+          </div>
+          <div class="telemetry-bar">
+            <div class="metric">
+              <span class="metric-label">BACKEND ENGINE</span>
+              <span class="metric-val">{{engine}}</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">ACTIVE PROJECTS</span>
+              <span class="metric-val">{{project_count}}</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">SERVER TIME</span>
+              <span class="metric-val" id="live-time">{{server_time}}</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="terminal-header">
+            <span class="t-dot red"></span>
+            <span class="t-dot amber"></span>
+            <span class="t-dot green"></span>
+            <span class="t-title">server.ng — Live Naag Runtime</span>
+          </div>
+          <pre class="terminal-body"><code><span class="kw">lao</span> <span class="str">"web"</span>
+<span class="kw">lao</span> <span class="str">"json_box"</span>
+
+<span class="kw">kaam</span> <span class="fn">api_status</span>(req) {
+    <span class="fn">json_bhejo</span>({
+        <span class="str">"lab"</span>: <span class="str">"A.R. Labs"</span>,
+        <span class="str">"engine"</span>: <span class="str">"Naag NVM v1.0"</span>,
+        <span class="str">"zero_deps"</span>: <span class="bool">sahi</span>
+    })
+}
+
+<span class="fn">route_get</span>(<span class="str">"/api/status"</span>, api_status)
+<span class="fn">site_chalao</span>(<span class="num">8085</span>)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="ecosystem" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">PORTFOLIO &amp; R&amp;D</div>
+            <h2>Core Ecosystem</h2>
+          </div>
+          <div class="filter-bar" role="tablist" aria-label="Filter projects by category">
+            <button class="filter-btn active" data-category="All" type="button">All</button>
+            <button class="filter-btn" data-category="Language" type="button">Language</button>
+            <button class="filter-btn" data-category="Platforms" type="button">Platforms</button>
+            <button class="filter-btn" data-category="Hardware" type="button">Hardware</button>
+            <button class="filter-btn" data-category="Mobile" type="button">Mobile</button>
+          </div>
+        </div>
+        <div id="projects-grid" class="projects-grid">
+          <div class="loading-state">Loading A.R. Labs ecosystem from Naag API...</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <div class="eyebrow">ZERO-DEPENDENCY STACK</div>
+        <h2>Powered End-to-End by Naag</h2>
+        <div class="arch-grid">
+          <div class="arch-card">
+            <div class="arch-num">01</div>
+            <h3>Native C++17 VM</h3>
+            <p>Compiles <code>.ng</code> source to compact <code>.ngc</code> bytecode and executes on a stack-based virtual machine with zero external runtime dependencies.</p>
+          </div>
+          <div class="arch-card">
+            <div class="arch-num">02</div>
+            <h3>Built-in Web &amp; JSON</h3>
+            <p>Native Winsock2 HTTP server with static asset MIME serving, HTML template binding, JSON serialization, and REST route dispatch.</p>
+          </div>
+          <div class="arch-card">
+            <div class="arch-num">03</div>
+            <h3>Hardware &amp; AI Ready</h3>
+            <p>Direct Win32 Serial/COM communication for ESP32/FPGA, Win32 GDI 60 FPS graphics, pure C++ neural networks, and local/Gemini LLM integration.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section">
+      <div class="container contact-wrap">
+        <div class="contact-info">
+          <div class="eyebrow">GET IN TOUCH</div>
+          <h2>Build With A.R. Labs</h2>
+          <p>Have a robotics, AI, or embedded systems idea? Send a message directly to the Naag backend — every inquiry is logged in real time.</p>
+          <div class="endpoint-box">
+            <span>API Endpoint:</span> <code>POST /api/contact</code>
+          </div>
+        </div>
+        <form id="contact-form" class="contact-form">
+          <div class="form-row">
+            <label for="name">Your Name</label>
+            <input id="name" name="name" type="text" placeholder="e.g. Aarav Sharma" required>
+          </div>
+          <div class="form-row">
+            <label for="email">Email Address</label>
+            <input id="email" name="email" type="email" placeholder="you@example.com" required>
+          </div>
+          <div class="form-row">
+            <label for="message">Project / Inquiry</label>
+            <textarea id="message" name="message" rows="4" placeholder="Tell us what you want to build..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" id="submit-btn">Send to Naag Backend</button>
+          <div id="form-feedback" class="form-feedback" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 A.R. Labs · Applied Intelligence &amp; Open Architectures</span>
+      <span>Served standalone by <strong>Naag (NVM v1.0)</strong></span>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

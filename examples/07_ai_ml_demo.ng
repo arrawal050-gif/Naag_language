@@ -1,0 +1,45 @@
+// Naag Phase 7: Machine Learning (ml_box) & AI (ai_box) Demo
+
+shuru {
+    lao "ml_box"
+    lao "ai_box"
+
+    // 1. Neural Network (MLP) on XOR Gate
+    dikha("=== Neural Network: XOR Training ===")
+    xor_X = [[0, 0], [0, 1], [1, 0], [1, 1]]
+    xor_Y = [[0], [1], [1], [0]]
+
+    net = neural_banao(2, 6, 1, 0.25)
+    neural_train(net, xor_X, xor_Y, 4000)
+
+    dikha("XOR Predictions:")
+    har_ek inp in xor_X {
+        pred = neural_predict(net, inp)
+        dikha("  " + inp + " -> " + pred[0])
+    }
+
+    // 2. K-Nearest Neighbors (KNN) Classifier
+    dikha("=== KNN Classifier ===")
+    fruit_X = [[150, 7], [170, 8], [140, 6], [300, 12], [320, 13], [290, 11]]
+    fruit_y = ["Apple", "Apple", "Apple", "Melon", "Melon", "Melon"]
+    knn = train_knn(fruit_X, fruit_y, 3)
+
+    dikha("Predict [160, 7.5]: " + predict_knn(knn, [160, 7.5]))
+    dikha("Predict [310, 12.5]: " + predict_knn(knn, [310, 12.5]))
+
+    // 3. Linear Regression & K-Means
+    dikha("=== Regression & K-Means ===")
+    reg = train_regression([1, 2, 3, 4, 5], [10, 20, 30, 40, 50])
+    dikha("Regression predict(6) = " + predict_regression(reg, 6))
+
+    clusters = kmeans_cluster([[1, 1], [1.5, 2], [10, 10], [10.5, 11]], 2, 10)
+    dikha("K-Means labels: " + clusters["labels"])
+
+    // 4. AI Box (safe check when local Ollama/llama-server isn't running)
+    try {
+        jawab = ai_local_pucho("llama3", "Namaste!")
+        dikha("Local AI: " + jawab)
+    } pakdo err {
+        dikha("AI Box info: " + err)
+    }
+} khatam

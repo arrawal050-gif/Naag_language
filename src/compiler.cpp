@@ -1,0 +1,875 @@
+#include "compiler.hpp"
+#include "stdlib.hpp"
+
+#include <stdexcept>
+
+namespace naag {
+
+Compiler::Compiler(std::vector<Token> tokens) : tokens_(std::move(tokens)) {}
+
+bool Compiler::isAtEnd() const { return peek().type == TokenType::END_OF_FILE; }
+
+const Token &Compiler::peek() const { return tokens_[pos_]; }
+
+const Token &Compiler::peekNext() const {
+  if (pos_ + 1 >= tokens_.size()) {
+    return tokens_.back();
+  }
+  return tokens_[pos_ + 1];
+}
+
+const Token &Compiler::previous() const { return tokens_[pos_ - 1]; }
+
+const Token &Compiler::advance() {
+  if (!isAtEnd()) {
+    ++pos_;
+  }
+  return previous();
+}
+
+bool Compiler::check(TokenType type) const {
+  if (isAtEnd())
+    return false;
+  return peek().type == type;
+}
+
+bool Compiler::match(TokenType type) {
+  if (check(type)) {
+    advance();
+    return true;
+  }
+  return false;
+}
+
+const Token &Compiler::consume(TokenType type,
+                               const std::string &errorMessage) {
+  if (check(type)) {
+    return advance();
+  }
+  throw std::runtime_error("Line " + std::to_string(peek().line) + ": " +
+                           errorMessage);
+}
+
+void Compiler::emit(OpCode op, uint32_t operand, int line) {
+  currentCode_->push_back(Instruction{op, operand, line});
+}
+
+size_t Compiler::emitJump(OpCode op, int line) {
+  emit(op, 0, line);
+  return currentCode_->size() - 1;
+}
+
+void Compiler::patchJump(size_t instrIndex) {
+  (*currentCode_)[instrIndex].operand =
+      static_cast<uint32_t>(currentCode_->size());
+}
+
+BytecodeChunk Compiler::compile() {
+  currentCode_ = &chunk_.code;
+  parseProgram();
+  return std::move(chunk_);
+}
+
+void Compiler::parseProgram() {
+  while (check(TokenType::KAAM) || check(TokenType::LAO)) {
+    if (match(TokenType::KAAM)) {
+      parseFunctionDecl();
+    } else if (match(TokenType::LAO)) {
+      parseImport();
+    }
+  }
+
+  if (match(TokenType::SHURU)) {
+    parseBlock();
+    consume(TokenType::KHATAM, "'}' ke baad 'khatam' likhna zaroori hai.");
+    if (!isAtEnd()) {
+      throw std::runtime_error(
+          "Line " + std::to_string(peek().line) +
+          ": 'khatam' ke baad kuch aur code nahi hona chahiye.");
+    }
+  } else {
+    // Kid-friendly mode: shuru { ... } khatam is optional!
+    while (!isAtEnd()) {
+      parseStatement();
+    }
+  }
+
+  emit(OpCode::OP_HALT, 0, previous().line);
+}
+
+void Compiler::parseBlock() {
+  consume(TokenType::LBRACE, "'{' lagana zaroori hai.");
+  while (!check(TokenType::RBRACE) && !isAtEnd()) {
+    parseStatement();
+  }
+  consume(TokenType::RBRACE, "Block band karne ke liye '}' missing hai.");
+}
+
+void Compiler::parseImport() {
+  int line = previous().line;
+  Token modTok =
+      consume(TokenType::STRING_LITERAL, "'lao' ke baad module ka naam string "
+                                         "mein likho, jaise lao \"math_box\".");
+  if (!StdLib::isValidModule(modTok.lexeme)) {
+    throw std::runtime_error(
+        "Line " + std::to_string(line) + ": Anjaan module '" + modTok.lexeme +
+        "'! Available modules: math_box, file_box, table, web.");
+  }
+  const auto &funcs = StdLib::getModuleFunctions(modTok.lexeme);
+  for (const auto &kv : funcs) {
+    nativeMap_[kv.first] = kv.second;
+  }
+  uint32_t modIdx = chunk_.addConstant(modTok.lexeme);
+  emit(OpCode::OP_IMPORT, modIdx, line);
+}
+
+void Compiler::parseFunctionDecl() {
+  if (inFunction_) {
+    throw std::runtime_error(
+        "Line " + std::to_string(previous().line) +
+        ": Ek function ke andar dusra 'kaam' function nahi bana sakte.");
+  }
+
+  Token nameTok =
+      consume(TokenType::IDENTIFIER, "'kaam' ke baad function ka naam likho.");
+  if (functionMap_.find(nameTok.lexeme) != functionMap_.end()) {
+    throw std::runtime_error("Line " + std::to_string(nameTok.line) +
+                             ": Function '" + nameTok.lexeme +
+                             "' pehle se define hai.");
+  }
+
+  consume(TokenType::LPAREN, "Function ke naam ke baad '(' lagao.");
+  std::vector<std::string> params;
+  if (!check(TokenType::RPAREN)) {
+    do {
+      Token paramTok =
+          consume(TokenType::IDENTIFIER,
+                  "Parameter ka naam valid identifier hona chahiye.");
+      params.push_back(paramTok.lexeme);
+    } while (match(TokenType::COMMA));
+  }
+  consume(TokenType::RPAREN, "Parameters ke baad ')' lagao.");
+
+  uint32_t fnIdx = static_cast<uint32_t>(chunk_.functions.size());
+  FunctionInfo fn;
+  fn.name = nameTok.lexeme;
+  fn.arity = static_cast<uint32_t>(params.size());
+  fn.params = std::move(params);
+  chunk_.functions.push_back(std::move(fn));
+  functionMap_[nameTok.lexeme] = fnIdx;
+
+  std::vector<Instruction> *savedCode = currentCode_;
+  std::vector<LoopContext> savedLoops = std::move(loopStack_);
+  loopStack_.clear();
+  bool savedInFn = inFunction_;
+
+  currentCode_ = &chunk_.functions[fnIdx].code;
+  inFunction_ = true;
+
+  parseBlock();
+
+  // Auto-return khali if control reaches end of function without explicit wapas
+  emit(OpCode::OP_PUSH_NULL, 0, previous().line);
+  emit(OpCode::OP_RETURN, 0, previous().line);
+
+  currentCode_ = savedCode;
+  loopStack_ = std::move(savedLoops);
+  inFunction_ = savedInFn;
+}
+
+void Compiler::parseStatement() {
+  if (match(TokenType::LAO)) {
+    parseImport();
+    return;
+  }
+
+  if (match(TokenType::KAAM)) {
+    parseFunctionDecl();
+    return;
+  }
+
+  if (match(TokenType::WAPAS)) {
+    int line = previous().line;
+    if (!inFunction_) {
+      throw std::runtime_error(
+          "Line " + std::to_string(line) +
+          ": 'wapas' sirf 'kaam' function ke andar hi use kar sakte hain!");
+    }
+    if (check(TokenType::RBRACE)) {
+      emit(OpCode::OP_PUSH_NULL, 0, line);
+    } else {
+      parseExpression();
+    }
+    emit(OpCode::OP_RETURN, 0, line);
+    return;
+  }
+
+  if (match(TokenType::AGAR)) {
+    parseIfStatement();
+    return;
+  }
+
+  if (match(TokenType::JAB_TAK)) {
+    parseWhileStatement();
+    return;
+  }
+
+  if (match(TokenType::HAR_EK)) {
+    parseForEachStatement();
+    return;
+  }
+
+  if (match(TokenType::BAR_BAR)) {
+    parseRepeatStatement();
+    return;
+  }
+
+  if (match(TokenType::TRY)) {
+    parseTryStatement();
+    return;
+  }
+
+  if (match(TokenType::BAS_KAR)) {
+    int line = previous().line;
+    if (loopStack_.empty()) {
+      throw std::runtime_error(
+          "Line " + std::to_string(line) +
+          ": 'bas_kar' sirf 'jab_tak' loop ke andar hi use kar sakte hain!");
+    }
+    size_t brkIdx = emitJump(OpCode::OP_JUMP, line);
+    loopStack_.back().breakJumps.push_back(brkIdx);
+    return;
+  }
+
+  if (match(TokenType::AGLA)) {
+    int line = previous().line;
+    if (loopStack_.empty()) {
+      throw std::runtime_error(
+          "Line " + std::to_string(line) +
+          ": 'agla' sirf 'jab_tak' loop ke andar hi use kar sakte hain!");
+    }
+    emit(OpCode::OP_JUMP, static_cast<uint32_t>(loopStack_.back().loopStart),
+         line);
+    return;
+  }
+
+  if (match(TokenType::DIKHA)) {
+    int line = previous().line;
+    consume(TokenType::LPAREN, "'dikha' ke baad '(' lagao.");
+    parseExpression();
+    consume(TokenType::RPAREN, "'dikha(...)' mein ')' band karna bhool gaye.");
+    emit(OpCode::OP_PRINT, 0, line);
+    return;
+  }
+
+  if (check(TokenType::IDENTIFIER) && peekNext().type == TokenType::EQUAL) {
+    Token nameTok = advance();
+    advance(); // consume '='
+    parseExpression();
+    uint32_t nameIdx = chunk_.addConstant(nameTok.lexeme);
+    emit(OpCode::OP_STORE_VAR, nameIdx, nameTok.line);
+    return;
+  }
+
+  int line = peek().line;
+  parseExpression();
+
+  // Support index assignment: arr[i] = val (including chained arr[i][j] = val)
+  if (match(TokenType::EQUAL)) {
+    if (currentCode_->empty() ||
+        currentCode_->back().op != OpCode::OP_INDEX_GET) {
+      throw std::runtime_error(
+          "Line " + std::to_string(previous().line) +
+          ": '=' ke left side par valid variable ya list index hona chahiye.");
+    }
+    currentCode_
+        ->pop_back();  // remove OP_INDEX_GET, leaving list and index on stack
+    parseExpression(); // push value
+    emit(OpCode::OP_INDEX_SET, 0, line);
+    return;
+  }
+
+  emit(OpCode::OP_POP, 0, line);
+}
+
+void Compiler::parseIfStatement() {
+  int line = previous().line;
+  parseExpression();
+  size_t falseJump = emitJump(OpCode::OP_JUMP_IF_FALSE, line);
+
+  parseBlock();
+
+  std::vector<size_t> endJumps;
+  endJumps.push_back(emitJump(OpCode::OP_JUMP, previous().line));
+  patchJump(falseJump);
+
+  while (match(TokenType::NAHI_TO)) {
+    int elifLine = previous().line;
+    parseExpression();
+    size_t elifFalseJump = emitJump(OpCode::OP_JUMP_IF_FALSE, elifLine);
+
+    parseBlock();
+
+    endJumps.push_back(emitJump(OpCode::OP_JUMP, previous().line));
+    patchJump(elifFalseJump);
+  }
+
+  if (match(TokenType::WARNA)) {
+    parseBlock();
+  }
+
+  for (size_t idx : endJumps) {
+    patchJump(idx);
+  }
+}
+
+void Compiler::parseWhileStatement() {
+  int line = previous().line;
+  size_t loopStart = currentCode_->size();
+  loopStack_.push_back(LoopContext{loopStart, {}});
+
+  parseExpression();
+  size_t exitJump = emitJump(OpCode::OP_JUMP_IF_FALSE, line);
+
+  parseBlock();
+
+  emit(OpCode::OP_JUMP, static_cast<uint32_t>(loopStart), previous().line);
+  patchJump(exitJump);
+
+  for (size_t brkIdx : loopStack_.back().breakJumps) {
+    patchJump(brkIdx);
+  }
+  loopStack_.pop_back();
+}
+
+void Compiler::parseForEachStatement() {
+  int line = previous().line;
+  Token itemTok = consume(TokenType::IDENTIFIER,
+                          "'har_ek' ke baad loop variable ka naam likho.");
+  consume(TokenType::IN, "'har_ek " + itemTok.lexeme + "' ke baad 'in' likhna zaroori hai.");
+
+  parseExpression(); // list on stack
+
+  int id = forEachCounter_++;
+  std::string listVar = "__iter_list_" + std::to_string(id);
+  std::string idxVar = "__iter_idx_" + std::to_string(id);
+
+  uint32_t listVarIdx = chunk_.addConstant(listVar);
+  uint32_t idxVarIdx = chunk_.addConstant(idxVar);
+  uint32_t zeroIdx = chunk_.addConstant(0.0);
+  uint32_t oneIdx = chunk_.addConstant(1.0);
+  uint32_t itemVarIdx = chunk_.addConstant(itemTok.lexeme);
+
+  emit(OpCode::OP_STORE_VAR, listVarIdx, line);
+  emit(OpCode::OP_PUSH_CONST, zeroIdx, line);
+  emit(OpCode::OP_STORE_VAR, idxVarIdx, line);
+
+  size_t loopStart = currentCode_->size();
+  loopStack_.push_back(LoopContext{loopStart, {}});
+
+  // Condition: __iter_idx < lambai(__iter_list)
+  emit(OpCode::OP_LOAD_VAR, idxVarIdx, line);
+  emit(OpCode::OP_LOAD_VAR, listVarIdx, line);
+  emit(OpCode::OP_LEN, 0, line);
+  emit(OpCode::OP_LT, 0, line);
+  size_t exitJump = emitJump(OpCode::OP_JUMP_IF_FALSE, line);
+
+  // item = __iter_list[__iter_idx]
+  emit(OpCode::OP_LOAD_VAR, listVarIdx, line);
+  emit(OpCode::OP_LOAD_VAR, idxVarIdx, line);
+  emit(OpCode::OP_INDEX_GET, 0, line);
+  emit(OpCode::OP_STORE_VAR, itemVarIdx, line);
+
+  // Increment __iter_idx before body so 'agla' advances properly
+  emit(OpCode::OP_LOAD_VAR, idxVarIdx, line);
+  emit(OpCode::OP_PUSH_CONST, oneIdx, line);
+  emit(OpCode::OP_ADD, 0, line);
+  emit(OpCode::OP_STORE_VAR, idxVarIdx, line);
+
+  parseBlock();
+
+  emit(OpCode::OP_JUMP, static_cast<uint32_t>(loopStart), previous().line);
+  patchJump(exitJump);
+
+  for (size_t brkIdx : loopStack_.back().breakJumps) {
+    patchJump(brkIdx);
+  }
+  loopStack_.pop_back();
+}
+
+void Compiler::parseRepeatStatement() {
+  int line = previous().line;
+  parseExpression(); // count on stack
+
+  int id = forEachCounter_++;
+  std::string countVar = "__rep_cnt_" + std::to_string(id);
+  std::string idxVar = "__rep_idx_" + std::to_string(id);
+
+  uint32_t countVarIdx = chunk_.addConstant(countVar);
+  uint32_t idxVarIdx = chunk_.addConstant(idxVar);
+  uint32_t zeroIdx = chunk_.addConstant(0.0);
+  uint32_t oneIdx = chunk_.addConstant(1.0);
+
+  emit(OpCode::OP_STORE_VAR, countVarIdx, line);
+  emit(OpCode::OP_PUSH_CONST, zeroIdx, line);
+  emit(OpCode::OP_STORE_VAR, idxVarIdx, line);
+
+  size_t loopStart = currentCode_->size();
+  loopStack_.push_back(LoopContext{loopStart, {}});
+
+  emit(OpCode::OP_LOAD_VAR, idxVarIdx, line);
+  emit(OpCode::OP_LOAD_VAR, countVarIdx, line);
+  emit(OpCode::OP_LT, 0, line);
+  size_t exitJump = emitJump(OpCode::OP_JUMP_IF_FALSE, line);
+
+  emit(OpCode::OP_LOAD_VAR, idxVarIdx, line);
+  emit(OpCode::OP_PUSH_CONST, oneIdx, line);
+  emit(OpCode::OP_ADD, 0, line);
+  emit(OpCode::OP_STORE_VAR, idxVarIdx, line);
+
+  parseBlock();
+
+  emit(OpCode::OP_JUMP, static_cast<uint32_t>(loopStart), previous().line);
+  patchJump(exitJump);
+
+  for (size_t brkIdx : loopStack_.back().breakJumps) {
+    patchJump(brkIdx);
+  }
+  loopStack_.pop_back();
+}
+
+void Compiler::parseTryStatement() {
+  int line = previous().line;
+  size_t tryBeginIdx = emitJump(OpCode::OP_TRY_BEGIN, line);
+
+  parseBlock();
+
+  emit(OpCode::OP_TRY_END, 0, previous().line);
+  size_t endJump = emitJump(OpCode::OP_JUMP, previous().line);
+
+  patchJump(tryBeginIdx);
+
+  consume(TokenType::PAKDO, "'try { ... }' ke baad 'pakdo' likhna zaroori hai.");
+  Token errTok = consume(TokenType::IDENTIFIER,
+                         "'pakdo' ke baad error variable ka naam likho, jaise 'pakdo err'.");
+  uint32_t errVarIdx = chunk_.addConstant(errTok.lexeme);
+  emit(OpCode::OP_STORE_VAR, errVarIdx, errTok.line);
+
+  parseBlock();
+
+  patchJump(endJump);
+}
+
+void Compiler::parseExpression() { parseOr(); }
+
+void Compiler::parseOr() {
+  parseAnd();
+  while (match(TokenType::OR)) {
+    int line = previous().line;
+    parseAnd();
+    emit(OpCode::OP_OR, 0, line);
+  }
+}
+
+void Compiler::parseAnd() {
+  parseNot();
+  while (match(TokenType::AND)) {
+    int line = previous().line;
+    parseNot();
+    emit(OpCode::OP_AND, 0, line);
+  }
+}
+
+void Compiler::parseNot() {
+  if (match(TokenType::NOT)) {
+    int line = previous().line;
+    parseNot();
+    emit(OpCode::OP_NOT, 0, line);
+    return;
+  }
+  parseEquality();
+}
+
+void Compiler::parseEquality() {
+  parseComparison();
+  while (check(TokenType::EQUAL_EQUAL) || check(TokenType::BANG_EQUAL)) {
+    Token op = advance();
+    parseComparison();
+    if (op.type == TokenType::EQUAL_EQUAL) {
+      emit(OpCode::OP_EQ, 0, op.line);
+    } else {
+      emit(OpCode::OP_NEQ, 0, op.line);
+    }
+  }
+}
+
+void Compiler::parseComparison() {
+  parseTerm();
+  while (check(TokenType::GREATER) || check(TokenType::LESS) ||
+         check(TokenType::GREATER_EQUAL) || check(TokenType::LESS_EQUAL)) {
+    Token op = advance();
+    parseTerm();
+    switch (op.type) {
+    case TokenType::GREATER:
+      emit(OpCode::OP_GT, 0, op.line);
+      break;
+    case TokenType::LESS:
+      emit(OpCode::OP_LT, 0, op.line);
+      break;
+    case TokenType::GREATER_EQUAL:
+      emit(OpCode::OP_GTE, 0, op.line);
+      break;
+    case TokenType::LESS_EQUAL:
+      emit(OpCode::OP_LTE, 0, op.line);
+      break;
+    default:
+      break;
+    }
+  }
+}
+
+void Compiler::parseTerm() {
+  parseFactor();
+  while (check(TokenType::PLUS) || check(TokenType::MINUS)) {
+    Token op = advance();
+    parseFactor();
+    if (op.type == TokenType::PLUS) {
+      emit(OpCode::OP_ADD, 0, op.line);
+    } else {
+      emit(OpCode::OP_SUB, 0, op.line);
+    }
+  }
+}
+
+void Compiler::parseFactor() {
+  parsePower();
+  while (check(TokenType::STAR) || check(TokenType::SLASH) ||
+         check(TokenType::PERCENT)) {
+    Token op = advance();
+    parsePower();
+    switch (op.type) {
+    case TokenType::STAR:
+      emit(OpCode::OP_MUL, 0, op.line);
+      break;
+    case TokenType::SLASH:
+      emit(OpCode::OP_DIV, 0, op.line);
+      break;
+    case TokenType::PERCENT:
+      emit(OpCode::OP_MOD, 0, op.line);
+      break;
+    default:
+      break;
+    }
+  }
+}
+
+void Compiler::parsePower() {
+  parseUnary();
+  if (match(TokenType::STAR_STAR)) {
+    int line = previous().line;
+    parsePower(); // right-associative
+    emit(OpCode::OP_POW, 0, line);
+  }
+}
+
+void Compiler::parseUnary() {
+  if (match(TokenType::MINUS)) {
+    int line = previous().line;
+    parseUnary();
+    emit(OpCode::OP_NEG, 0, line);
+    return;
+  }
+  parsePostfix();
+}
+
+void Compiler::parsePostfix() {
+  parsePrimary();
+  while (match(TokenType::LBRACKET)) {
+    int line = previous().line;
+    parseExpression();
+    consume(TokenType::RBRACKET,
+            "List index ke baad ']' band karna bhool gaye.");
+    emit(OpCode::OP_INDEX_GET, 0, line);
+  }
+}
+
+void Compiler::parsePrimary() {
+  if (match(TokenType::NUMBER_LITERAL)) {
+    const Token &tok = previous();
+    double val = std::stod(tok.lexeme);
+    uint32_t idx = chunk_.addConstant(val);
+    emit(OpCode::OP_PUSH_CONST, idx, tok.line);
+    return;
+  }
+
+  if (match(TokenType::STRING_LITERAL)) {
+    const Token &tok = previous();
+    const std::string &s = tok.lexeme;
+
+    // Auto string interpolation: "Namaste {naam}!" (ignores {{...}} templates)
+    std::vector<std::pair<bool, std::string>> parts; // (isVar, text)
+    size_t i = 0;
+    std::string litBuf;
+    while (i < s.size()) {
+      if (s[i] == '{') {
+        if (i + 1 < s.size() && s[i + 1] == '{') {
+          litBuf += "{{";
+          i += 2;
+          continue;
+        }
+        size_t close = s.find('}', i + 1);
+        if (close != std::string::npos && close > i + 1) {
+          std::string ident = s.substr(i + 1, close - (i + 1));
+          bool validIdent = (std::isalpha(static_cast<unsigned char>(ident[0])) || ident[0] == '_');
+          for (size_t k = 1; k < ident.size() && validIdent; ++k) {
+            if (!std::isalnum(static_cast<unsigned char>(ident[k])) && ident[k] != '_') {
+              validIdent = false;
+            }
+          }
+          if (validIdent) {
+            if (!litBuf.empty()) {
+              parts.push_back({false, litBuf});
+              litBuf.clear();
+            }
+            parts.push_back({true, ident});
+            i = close + 1;
+            continue;
+          }
+        }
+      }
+      litBuf.push_back(s[i]);
+      ++i;
+    }
+    if (!litBuf.empty() || parts.empty()) {
+      parts.push_back({false, litBuf});
+    }
+
+    if (parts.size() == 1 && !parts[0].first) {
+      uint32_t idx = chunk_.addConstant(parts[0].second);
+      emit(OpCode::OP_PUSH_CONST, idx, tok.line);
+    } else {
+      for (size_t p = 0; p < parts.size(); ++p) {
+        if (parts[p].first) {
+          uint32_t varIdx = chunk_.addConstant(parts[p].second);
+          emit(OpCode::OP_LOAD_VAR, varIdx, tok.line);
+        } else {
+          uint32_t strIdx = chunk_.addConstant(parts[p].second);
+          emit(OpCode::OP_PUSH_CONST, strIdx, tok.line);
+        }
+        if (p > 0) {
+          emit(OpCode::OP_ADD, 0, tok.line);
+        }
+      }
+    }
+    return;
+  }
+
+  if (match(TokenType::SAHI)) {
+    emit(OpCode::OP_PUSH_TRUE, 0, previous().line);
+    return;
+  }
+
+  if (match(TokenType::GALAT)) {
+    emit(OpCode::OP_PUSH_FALSE, 0, previous().line);
+    return;
+  }
+
+  if (match(TokenType::KHALI)) {
+    emit(OpCode::OP_PUSH_NULL, 0, previous().line);
+    return;
+  }
+
+  if (match(TokenType::LBRACKET)) {
+    int line = previous().line;
+    uint32_t count = 0;
+    if (!check(TokenType::RBRACKET)) {
+      do {
+        parseExpression();
+        ++count;
+      } while (match(TokenType::COMMA));
+    }
+    consume(TokenType::RBRACKET, "List band karne ke liye ']' missing hai.");
+    emit(OpCode::OP_BUILD_LIST, count, line);
+    return;
+  }
+
+  if (match(TokenType::LBRACE)) {
+    int line = previous().line;
+    uint32_t count = 0;
+    if (!check(TokenType::RBRACE)) {
+      do {
+        parseExpression(); // key
+        consume(TokenType::COLON, "Dict mein key ke baad ':' lagana zaroori hai.");
+        parseExpression(); // value
+        ++count;
+      } while (match(TokenType::COMMA));
+    }
+    consume(TokenType::RBRACE, "Dict band karne ke liye '}' missing hai.");
+    emit(OpCode::OP_BUILD_DICT, count, line);
+    return;
+  }
+
+  if (match(TokenType::RANDOM_NUM)) {
+    int line = previous().line;
+    consume(TokenType::LPAREN, "'random_num' ke baad '(' lagao.");
+    parseExpression();
+    consume(TokenType::COMMA, "'random_num(min, max)' mein ',' lagana zaroori hai.");
+    parseExpression();
+    consume(TokenType::RPAREN, "'random_num(...)' mein ')' band karna bhool gaye.");
+    emit(OpCode::OP_RANDOM, 0, line);
+    return;
+  }
+
+  if (match(TokenType::RUKO)) {
+    int line = previous().line;
+    consume(TokenType::LPAREN, "'ruko' ke baad '(' lagao.");
+    parseExpression();
+    consume(TokenType::RPAREN, "'ruko(...)' mein ')' band karna bhool gaye.");
+    emit(OpCode::OP_SLEEP, 0, line);
+    return;
+  }
+
+  if (match(TokenType::SAAF_KARO)) {
+    int line = previous().line;
+    consume(TokenType::LPAREN, "'saaf_karo' ke baad '(' lagao.");
+    consume(TokenType::RPAREN, "'saaf_karo()' mein ')' band karna bhool gaye.");
+    emit(OpCode::OP_CLEAR_SCREEN, 0, line);
+    return;
+  }
+
+  if (match(TokenType::SORT_KARO)) {
+    int line = previous().line;
+    consume(TokenType::LPAREN, "'sort_karo' ke baad '(' lagao.");
+    parseExpression();
+    consume(TokenType::RPAREN, "'sort_karo(...)' mein ')' band karna bhool gaye.");
+    emit(OpCode::OP_SORT_LIST, 0, line);
+    return;
+  }
+
+  if (match(TokenType::IDENTIFIER)) {
+    Token tok = previous();
+    if (match(TokenType::LPAREN)) {
+      uint32_t argCount = 0;
+      if (!check(TokenType::RPAREN)) {
+        do {
+          parseExpression();
+          ++argCount;
+        } while (match(TokenType::COMMA));
+      }
+      consume(TokenType::RPAREN, "Function call ke baad ')' lagao.");
+
+      auto it = functionMap_.find(tok.lexeme);
+      if (it != functionMap_.end()) {
+        uint32_t fnIdx = it->second;
+        uint32_t expected = chunk_.functions[fnIdx].arity;
+        if (argCount != expected) {
+          throw std::runtime_error(
+              "Line " + std::to_string(tok.line) + ": Function '" + tok.lexeme +
+              "' ko " + std::to_string(expected) + " arguments chahiye, par " +
+              std::to_string(argCount) + " mile.");
+        }
+        emit(OpCode::OP_CALL, fnIdx, tok.line);
+        return;
+      }
+
+      auto nit = nativeMap_.find(tok.lexeme);
+      if (nit != nativeMap_.end()) {
+        uint32_t expected = static_cast<uint32_t>(nit->second);
+        if (argCount != expected) {
+          throw std::runtime_error(
+              "Line " + std::to_string(tok.line) + ": Function '" + tok.lexeme +
+              "' ko " + std::to_string(expected) + " arguments chahiye, par " +
+              std::to_string(argCount) + " mile.");
+        }
+        uint32_t nameIdx = chunk_.addConstant(tok.lexeme);
+        emit(OpCode::OP_CALL_NATIVE, nameIdx, tok.line);
+        return;
+      }
+
+      if (StdLib::getFunctionArity(tok.lexeme) >= 0) {
+        throw std::runtime_error(
+            "Line " + std::to_string(tok.line) + ": Function '" + tok.lexeme +
+            "' use karne ke liye pehle 'lao \"" +
+            StdLib::getFunctionModule(tok.lexeme) + "\"' likho!");
+      }
+
+      throw std::runtime_error("Line " + std::to_string(tok.line) +
+                               ": Function '" + tok.lexeme +
+                               "' define nahi kiya gaya hai.");
+    }
+
+    if (functionMap_.find(tok.lexeme) != functionMap_.end()) {
+      uint32_t idx = chunk_.addConstant(tok.lexeme);
+      emit(OpCode::OP_PUSH_CONST, idx, tok.line);
+      return;
+    }
+
+    uint32_t idx = chunk_.addConstant(tok.lexeme);
+    emit(OpCode::OP_LOAD_VAR, idx, tok.line);
+    return;
+  }
+
+  if (match(TokenType::PUCH)) {
+  int line = previous().line;
+  consume(TokenType::LPAREN, "'puch' ke baad '(' lagao.");
+  if (check(TokenType::RPAREN)) {
+    uint32_t emptyIdx = chunk_.addConstant(std::string(""));
+    emit(OpCode::OP_PUSH_CONST, emptyIdx, line);
+  } else {
+    parseExpression();
+  }
+  consume(TokenType::RPAREN, "'puch(...)' mein ')' band karna bhool gaye.");
+  emit(OpCode::OP_INPUT, 0, line);
+  return;
+}
+
+if (match(TokenType::NUMBER)) {
+  int line = previous().line;
+  consume(TokenType::LPAREN, "'number' ke baad '(' lagao.");
+  parseExpression();
+  consume(TokenType::RPAREN, "'number(...)' mein ')' band karna bhool gaye.");
+  emit(OpCode::OP_TO_NUMBER, 0, line);
+  return;
+}
+
+if (match(TokenType::TEXT)) {
+  int line = previous().line;
+  consume(TokenType::LPAREN, "'text' ke baad '(' lagao.");
+  parseExpression();
+  consume(TokenType::RPAREN, "'text(...)' mein ')' band karna bhool gaye.");
+  emit(OpCode::OP_TO_TEXT, 0, line);
+  return;
+}
+
+if (match(TokenType::LAMBAI)) {
+  int line = previous().line;
+  consume(TokenType::LPAREN, "'lambai' ke baad '(' lagao.");
+  parseExpression();
+  consume(TokenType::RPAREN, "'lambai(...)' mein ')' band karna bhool gaye.");
+  emit(OpCode::OP_LEN, 0, line);
+  return;
+}
+
+if (match(TokenType::JODO)) {
+  int line = previous().line;
+  consume(TokenType::LPAREN, "'jodo' ke baad '(' lagao.");
+  parseExpression();
+  consume(TokenType::COMMA, "'jodo(list, item)' mein ',' lagana zaroori hai.");
+  parseExpression();
+  consume(TokenType::RPAREN, "'jodo(...)' mein ')' band karna bhool gaye.");
+  emit(OpCode::OP_APPEND, 0, line);
+  return;
+}
+
+if (match(TokenType::LPAREN)) {
+  parseExpression();
+  consume(TokenType::RPAREN, "Bracket ')' band karna bhool gaye.");
+  return;
+}
+
+throw std::runtime_error("Line " + std::to_string(peek().line) + ": Yahan '" +
+                         peek().lexeme +
+                         "' samajh nahi aaya (unexpected token).");
+}
+
+} // namespace naag

@@ -1,0 +1,123 @@
+// A.R. Labs — Production Web Server powered 100% by Naag (NVM)
+shuru {
+    lao "web"
+    lao "json_box"
+    lao "file_box"
+    lao "system"
+
+    base_dir = "D:\\Naag_language\\examples\\ar_labs_naag"
+    static_folder(base_dir + "\\public")
+
+    projects = [
+        {
+            "id": "naag",
+            "category": "Language",
+            "title": "Naag Programming Language (NVM)",
+            "badge": "v1.0 · C++17 VM",
+            "summary": "Standalone Hinglish programming language with bytecode compiler, DAP debugger, Win32 game engine, ML/MLP engine, and built-in HTTP server.",
+            "stack": ["C++17", "Bytecode VM", "Win32", "DAP"]
+        },
+        {
+            "id": "ai-os",
+            "category": "Platforms",
+            "title": "AI-OS Platform",
+            "badge": "Autonomous AI",
+            "summary": "Unified operating environment for autonomous AI workflows, multi-agent toolkits, and ecosystem orchestration.",
+            "stack": ["Multi-Agent", "Workflows", "Web"]
+        },
+        {
+            "id": "sakhi",
+            "category": "Hardware",
+            "title": "Sakhi Hardware Companion",
+            "badge": "ESP32 · Edge AI",
+            "summary": "Screenless, low-distraction embodied voice companion for early childhood powered by ESP32, I2S DAC, Gemini intelligence, and Piper TTS.",
+            "stack": ["ESP32", "I2S Audio", "Gemini", "Piper"]
+        },
+        {
+            "id": "blackbox",
+            "category": "Hardware",
+            "title": "BlackBox Stabilization",
+            "badge": "Edge Privacy",
+            "summary": "Intelligent cognitive telemetry and grounding platform designed to monitor mood shifts and build resilience with edge privacy.",
+            "stack": ["Telemetry", "Edge ML", "Privacy"]
+        },
+        {
+            "id": "helpdesk",
+            "category": "Platforms",
+            "title": "Help Desk EEE",
+            "badge": "Academic Hub",
+            "summary": "Departmental support hub and academic utility platform for Electrical & Electronics Engineering with 360 virtual lab panoramas.",
+            "stack": ["Portal", "360 Lab", "Voice"]
+        },
+        {
+            "id": "publications",
+            "category": "Platforms",
+            "title": "A.R. Publications",
+            "badge": "Research",
+            "summary": "Creative and research publication division housing technical articles, literature, philosophical explorations, and reference treatises.",
+            "stack": ["Publishing", "Research", "Docs"]
+        },
+        {
+            "id": "bt-extender",
+            "category": "Mobile",
+            "title": "Bluetooth Extender Utility",
+            "badge": "Android · v1.2.0",
+            "summary": "Low-level audio routing kernel, extended packet range repeater mode, and peripheral handshake monitor.",
+            "stack": ["Android", "Bluetooth", "Audio"]
+        },
+        {
+            "id": "comm-portal",
+            "category": "Mobile",
+            "title": "Communication Systems Portal",
+            "badge": "Android · v2.0.4",
+            "summary": "Offline DSP audio lecture synchronization, 8086 microprocessor simulation with virtual registers, and exam banks.",
+            "stack": ["DSP", "8086 Sim", "Android"]
+        }
+    ]
+
+    kaam home_page(req) {
+        data = {
+            "engine": "Naag NVM v1.0",
+            "server_time": samay(),
+            "project_count": lambai(projects)
+        }
+        html_bhejo("index.html", data)
+    }
+
+    kaam api_status(req) {
+        json_bhejo({
+            "status": "online",
+            "lab": "A.R. Labs",
+            "engine": "Naag NVM v1.0 (Zero-Dependency C++17)",
+            "server_time": samay(),
+            "total_projects": lambai(projects)
+        })
+    }
+
+    kaam api_projects(req) {
+        json_bhejo({
+            "ok": sahi,
+            "count": lambai(projects),
+            "projects": projects
+        })
+    }
+
+    kaam api_contact(req) {
+        log_file = "D:\\Naag_language\\examples\\ar_labs_naag\\inquiries.log"
+        entry = "[" + samay() + "] " + req["body"] + "\n"
+        file_jodo(log_file, entry)
+        dikha("New A.R. Labs inquiry logged at " + samay())
+        json_bhejo({
+            "ok": sahi,
+            "message": "Dhanyavaad! Aapka message A.R. Labs (Naag Backend) ko mil gaya hai."
+        })
+    }
+
+    route_get("/", home_page)
+    route_get("/api/status", api_status)
+    route_get("/api/projects", api_projects)
+    route_post("/api/contact", api_contact)
+
+    dikha("Starting A.R. Labs Production Server on http://localhost:8085 ...")
+    site_chalao(8085)
+} khatam

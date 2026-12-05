@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}}</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="container">
+    <span class="badge">Naag Fullstack v0.5</span>
+    <h1>Namaste, {{naam}}!</h1>
+    <p>City: <strong>{{city}}</strong> | Lucky Number: <strong>{{lucky}}</strong> | 2<sup>10</sup> = <strong>{{pow_val}}</strong></p>
+    <button id="btn" onclick="fetchInfo()">Fetch JSON API (/api/info)</button>
+    <pre id="out">Click the button to test /api/info...</pre>
+  </main>
+  <script>
+    async function fetchInfo() {
+      const res = await fetch('/api/info');
+      const data = await res.json();
+      document.getElementById('out').textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>

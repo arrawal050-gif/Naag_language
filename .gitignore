@@ -1,0 +1,14 @@
+# Compiled binaries & bytecode
+bin/
+*.exe
+*.o
+*.obj
+*.ngc
+
+# Runtime logs & generated test outputs
+*.log
+examples/naag_log.txt
+examples/toppers.csv
+
+# IDE local settings
+.vscode/

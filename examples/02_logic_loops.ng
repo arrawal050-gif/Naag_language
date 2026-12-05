@@ -1,0 +1,39 @@
+// Naag Phase 2: Conditionals & Loops Test
+
+shuru {
+    dikha("=== Conditionals Test ===")
+    score = 85
+    bonus = sahi
+    cheating = galat
+
+    agar score >= 90 and not cheating {
+        dikha("Grade: A+")
+    } nahi_to score >= 80 and (bonus or score >= 85) {
+        dikha("Grade: A")
+        agar bonus {
+            dikha("Bonus mila hai!")
+        } warna {
+            dikha("Bonus nahi mila.")
+        }
+    } nahi_to score >= 60 {
+        dikha("Grade: B")
+    } warna {
+        dikha("Mehnat karo!")
+    }
+
+    dikha("=== Loop Test (1..20, skip % 3, stop at 16) ===")
+    i = 0
+    jab_tak i < 20 {
+        i = i + 1
+        agar i == 16 {
+            dikha("16 par bas_kar!")
+            bas_kar
+        }
+        agar i % 3 == 0 {
+            agla
+        }
+        dikha("Number: " + i)
+    }
+
+    dikha("Loop khatam, final i = " + i)
+} khatam
