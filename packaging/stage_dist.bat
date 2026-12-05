@@ -26,11 +26,15 @@ if not exist "bin\naag_idle.exe" (
 copy /y "bin\nvm.exe" "%STAGE%\bin\nvm.exe" >nul
 copy /y "bin\naag_idle.exe" "%STAGE%\bin\naag_idle.exe" >nul
 
-echo [3/6] Copying documentation...
+echo [3/6] Copying offline documentation...
 if exist "D:\AR_Labs_Site\dist\docs.html" (
     copy /y "D:\AR_Labs_Site\dist\docs.html" "%STAGE%\Doc\docs.html" >nul
-) else (
-    copy /y "README.md" "%STAGE%\Doc\README.md" >nul
+    if exist "D:\AR_Labs_Site\dist\docs.css" copy /y "D:\AR_Labs_Site\dist\docs.css" "%STAGE%\Doc\docs.css" >nul
+    if exist "D:\AR_Labs_Site\dist\style.css" copy /y "D:\AR_Labs_Site\dist\style.css" "%STAGE%\Doc\style.css" >nul
+) else if exist "Doc\docs.html" (
+    copy /y "Doc\docs.html" "%STAGE%\Doc\docs.html" >nul
+    if exist "Doc\docs.css" copy /y "Doc\docs.css" "%STAGE%\Doc\docs.css" >nul
+    if exist "Doc\style.css" copy /y "Doc\style.css" "%STAGE%\Doc\style.css" >nul
 )
 if exist "README.md" copy /y "README.md" "%STAGE%\Doc\README.md" >nul
 

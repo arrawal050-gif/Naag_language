@@ -1,0 +1,238 @@
+/* Naag Documentation Portal Styles (Stripe/Tailwind-inspired dark cyber-engineering) */
+.docs-nav-search {
+  position: relative;
+  flex: 1;
+  max-width: 340px;
+}
+
+.docs-search-input {
+  width: 100%;
+  padding: 0.48rem 3.2rem 0.48rem 0.9rem;
+  border-radius: 9px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(6, 9, 19, 0.9);
+  color: var(--text);
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.docs-search-input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0, 245, 212, 0.14);
+}
+
+.kbd-hint {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.docs-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 2.2rem;
+  align-items: start;
+  padding: 2rem 0 4.5rem;
+}
+
+.docs-sidebar {
+  position: sticky;
+  top: 86px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  background: var(--bg-elevated);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 14px;
+  padding: 1.15rem;
+}
+
+.toc-heading {
+  font-family: Consolas, monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  margin: 0 0 0.75rem;
+  text-transform: uppercase;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.toc-link {
+  display: block;
+  padding: 0.42rem 0.7rem;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.86rem;
+  border-left: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.toc-link:hover {
+  color: var(--text);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.toc-link.active {
+  color: var(--cyan);
+  background: rgba(0, 245, 212, 0.1);
+  border-left-color: var(--cyan);
+  font-weight: 600;
+}
+
+.toc-sub {
+  padding-left: 1.25rem;
+  font-size: 0.81rem;
+}
+
+.toc-link.search-hidden {
+  display: none;
+}
+
+.docs-content {
+  min-width: 0;
+}
+
+.doc-section {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 1.75rem;
+  scroll-margin-top: 90px;
+}
+
+.doc-section.search-match {
+  border-color: var(--cyan);
+  box-shadow: 0 0 24px rgba(0, 245, 212, 0.14);
+}
+
+.doc-section h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.65rem;
+  color: var(--text);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  padding-bottom: 0.55rem;
+}
+
+.doc-section h3 {
+  margin: 1.5rem 0 0.6rem;
+  font-size: 1.15rem;
+  color: var(--blue);
+  scroll-margin-top: 90px;
+}
+
+.doc-section p,
+.doc-section li {
+  color: #cbd5e1;
+  font-size: 0.97rem;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0 1.3rem;
+  font-size: 0.89rem;
+  overflow-x: auto;
+  display: block;
+}
+
+.doc-table th,
+.doc-table td {
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+}
+
+.doc-table th {
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--cyan);
+  font-family: Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+.doc-code-wrap {
+  margin: 0.9rem 0 1.25rem;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: #04070f;
+  overflow: hidden;
+}
+
+.doc-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  background: rgba(56, 189, 248, 0.08);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+  font-family: Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.doc-code-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.code-btn {
+  padding: 0.26rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(6, 9, 19, 0.7);
+  color: var(--text);
+  font-family: Consolas, monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.code-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.code-btn.run-btn {
+  background: rgba(0, 245, 212, 0.14);
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.doc-code-wrap pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  font-family: Consolas, monospace;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+  overflow-x: auto;
+}
+
+@media (max-width: 960px) {
+  .docs-layout {
+    grid-template-columns: 1fr;
+  }
+  .docs-sidebar {
+    position: static;
+    max-height: none;
+  }
+}
