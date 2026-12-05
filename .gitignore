@@ -12,3 +12,8 @@ examples/toppers.csv
 
 # IDE local settings
 .vscode/
+
+# Staging, SDK tools & release installers
+dist_pkg/
+release/
+packaging/.sdktools/

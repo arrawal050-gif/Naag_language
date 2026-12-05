@@ -6,6 +6,7 @@
 #include "token.hpp"
 #include "vm.hpp"
 
+#include <cctype>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -88,29 +89,72 @@ void printUsage() {
               << "  nvm --dap              Start VS Code Debug Adapter (DAP)\n";
 }
 
+void printKeywords() {
+    std::cout << "Naag 1.0.0 Keywords & Builtins:\n"
+              << "  shuru { ... } khatam   Program block (optional in REPL/scripts)\n"
+              << "  dikha(expr)            Print output\n"
+              << "  puch(prompt)           Read input as text\n"
+              << "  agar / nahi_to / warna if / else if / else\n"
+              << "  jab_tak / bas_kar / agla  while / break / continue\n"
+              << "  har_ek x in list       for-each loop\n"
+              << "  bar_bar N { ... }      repeat N times\n"
+              << "  kaam fn(a) { wapas a } define function / return\n"
+              << "  try { ... } pakdo (e)  exception handling\n"
+              << "  lao \"module\"           import (math_box, file_box, table, web)\n"
+              << "  sahi / galat / khali   true / false / null\n"
+              << "  and / or / not         logical operators\n";
+}
+
+bool startsWithKeyword(const std::string& s, const std::string& kw) {
+    if (s.rfind(kw, 0) != 0) return false;
+    if (s.size() == kw.size()) return true;
+    char next = s[kw.size()];
+    return !(std::isalnum(static_cast<unsigned char>(next)) || next == '_');
+}
+
 } // namespace
 
 int runRepl() {
-    std::cout << "Naag Interactive Playground (v1.0) — 'exit' likho band karne ke liye, 'help' madad ke liye.\n";
+    std::cout << "Naag 1.0.0 (C++17 NVM) [MSC/GCC 64-bit] on win32\n"
+              << "Type \"help\", \"keywords\", or \"exit\" for more information.\n";
     naag::NVM vm;
     bool firstRun = true;
+    std::string preamble;
     std::string buffer;
     int braceDepth = 0;
 
     while (true) {
-        std::cout << (braceDepth > 0 ? "...   " : "naag> ") << std::flush;
+        std::cout << (braceDepth > 0 ? "... " : ">>> ") << std::flush;
         std::string line;
         if (!std::getline(std::cin, line)) {
+            std::cout << "\n";
             break;
         }
-        if (braceDepth == 0 && (line == "exit" || line == "quit" || line == "khatam")) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        std::string trimmed = line;
+        size_t firstNonWs = trimmed.find_first_not_of(" \t");
+        if (firstNonWs != std::string::npos) {
+            trimmed = trimmed.substr(firstNonWs);
+        } else {
+            trimmed.clear();
+        }
+
+        if (braceDepth == 0 && (trimmed == "exit" || trimmed == "exit()" ||
+                                trimmed == "quit" || trimmed == "quit()" ||
+                                trimmed == "khatam")) {
             break;
         }
-        if (braceDepth == 0 && line == "help") {
+        if (braceDepth == 0 && (trimmed == "help" || trimmed == "help()")) {
             printUsage();
             continue;
         }
-        if (braceDepth == 0 && line.empty()) {
+        if (braceDepth == 0 && (trimmed == "keywords" || trimmed == "keywords()")) {
+            printKeywords();
+            continue;
+        }
+        if (braceDepth == 0 && trimmed.empty()) {
             continue;
         }
 
@@ -124,13 +168,35 @@ int runRepl() {
         }
         braceDepth = 0;
 
+        std::string bufTrim = buffer;
+        size_t bStart = bufTrim.find_first_not_of(" \t\r\n");
+        if (bStart != std::string::npos) {
+            bufTrim = bufTrim.substr(bStart);
+        }
+
+        bool isDecl = startsWithKeyword(bufTrim, "kaam") || startsWithKeyword(bufTrim, "lao");
+        std::string fullSource = preamble.empty() ? buffer : (preamble + "\n" + buffer);
+
         try {
-            naag::Lexer lexer(buffer);
+            naag::Lexer lexer(fullSource);
             auto tokens = lexer.tokenize();
             naag::Compiler compiler(std::move(tokens));
             naag::BytecodeChunk chunk = compiler.compile();
+
+            // Auto-print bare expression results in REPL (unless already printed or assigned)
+            if (!isDecl && !startsWithKeyword(bufTrim, "dikha") &&
+                chunk.code.size() >= 2 &&
+                chunk.code[chunk.code.size() - 1].op == naag::OpCode::OP_HALT &&
+                chunk.code[chunk.code.size() - 2].op == naag::OpCode::OP_POP) {
+                chunk.code[chunk.code.size() - 2].op = naag::OpCode::OP_PRINT;
+            }
+
             vm.execute(chunk, firstRun);
             firstRun = false;
+            if (isDecl) {
+                if (!preamble.empty()) preamble += "\n";
+                preamble += buffer;
+            }
         } catch (const std::exception& ex) {
             std::cerr << ex.what() << "\n";
         }
