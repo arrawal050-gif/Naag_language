@@ -1,5 +1,12 @@
 ; Naag Programming Language 1.0.0 - Inno Setup Installer Script
-#define MyAppName "Naag 1.0 (64-bit)"
+#ifndef Arch
+  #define Arch "win64"
+#endif
+#if Arch == "win64"
+  #define MyAppName "Naag 1.0 (64-bit)"
+#else
+  #define MyAppName "Naag 1.0 (32-bit)"
+#endif
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "A.R. Labs (Anuj Rawal)"
 #define MyAppURL "https://ar-labs-theta.vercel.app/"
@@ -16,12 +23,14 @@ DefaultGroupName=Naag 1.0
 AllowNoIcons=yes
 LicenseFile=..\dist_pkg\LICENSE.txt
 OutputDir=..\release
-OutputBaseFilename=NaagSetup-1.0.0-win64
+OutputBaseFilename=NaagSetup-1.0.0-{#Arch}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+#if Arch == "win64"
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 ChangesEnvironment=yes
 ChangesAssociations=yes
 

@@ -1,4 +1,4 @@
-name: Release Naag (NVM) Multi-Platform Binaries
+name: Release Naag Desktop & Multi-Platform Binaries
 
 on:
   push:
@@ -10,52 +10,100 @@ permissions:
   contents: write
 
 jobs:
-  build-win64:
-    name: Windows x64
+  build-windows-x64:
+    name: Windows x64 (MSIX + Inno Setup)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build NaagSetup-1.0-win64.exe
+
+      - name: Compile nvm.exe and naag_idle.exe (x64)
         shell: cmd
         run: |
-          g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/*.cpp -o NaagSetup-1.0-win64.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
-          strip --strip-all NaagSetup-1.0-win64.exe
+          if not exist bin mkdir bin
+          g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin\nvm.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
+          strip --strip-all bin\nvm.exe
+          g++ -std=c++17 -O2 -Wall -Wextra -static -mwindows src/naag_idle.cpp -o bin\naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
+          strip --strip-all bin\naag_idle.exe
+
+      - name: Stage distribution layout
+        shell: cmd
+        run: packaging\stage_dist.bat
+
+      - name: Build and sign MSIX package
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build_msix.ps1
+
+      - name: Build Inno Setup installer (win64)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source } else { choco install innosetup -y }
+          }
+          & $iscc /DArch=win64 packaging\installer.iss
+
       - uses: actions/upload-artifact@v4
         with:
           name: win64
-          path: NaagSetup-1.0-win64.exe
+          path: |
+            release/Naag-1.0.0-win64.msix
+            release/NaagDevCert.cer
+            release/NaagSetup-1.0.0-win64.exe
 
-  build-win32:
-    name: Windows x86 (32-bit)
+  build-windows-x86:
+    name: Windows x86 (32-bit Inno Setup)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Setup 32-bit MinGW-w64
         uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW32
           install: mingw-w64-i686-gcc
-      - name: Build NaagSetup-1.0-win32.exe
+
+      - name: Compile nvm.exe and naag_idle.exe (x86)
         shell: msys2 {0}
         run: |
-          g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/*.cpp -o NaagSetup-1.0-win32.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
-          strip --strip-all NaagSetup-1.0-win32.exe
+          mkdir -p bin
+          g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
+          strip --strip-all bin/nvm.exe
+          g++ -std=c++17 -O2 -Wall -Wextra -static -mwindows src/naag_idle.cpp -o bin/naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
+          strip --strip-all bin/naag_idle.exe
+
+      - name: Stage distribution layout
+        shell: cmd
+        run: packaging\stage_dist.bat
+
+      - name: Build Inno Setup installer (win32)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source } else { choco install innosetup -y }
+          }
+          & $iscc /DArch=win32 packaging\installer.iss
+
       - uses: actions/upload-artifact@v4
         with:
           name: win32
-          path: NaagSetup-1.0-win32.exe
+          path: release/NaagSetup-1.0.0-win32.exe
 
   build-linux-x64:
     name: Linux x86_64
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Build naag-nvm-1.0-linux-x64.tar.gz
         run: |
-          g++ -std=c++17 -O2 -Wall -Wextra -pthread -Iinclude src/*.cpp -o nvm
+          g++ -std=c++17 -O2 -Wall -Wextra -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o nvm -lpthread
           strip --strip-all nvm
           chmod +x nvm
-          tar -czf naag-nvm-1.0-linux-x64.tar.gz nvm
+          tar -czf naag-nvm-1.0-linux-x64.tar.gz nvm examples README.md vscode-naag
+
       - uses: actions/upload-artifact@v4
         with:
           name: linux-x64
@@ -66,29 +114,35 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Build naag-nvm-1.0-macos.tar.gz
         run: |
-          clang++ -std=c++17 -O2 -Wall -Wextra -arch arm64 -arch x86_64 -Iinclude src/*.cpp -o nvm
+          clang++ -std=c++17 -O2 -Wall -Wextra -arch arm64 -arch x86_64 -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o nvm
           chmod +x nvm
-          tar -czf naag-nvm-1.0-macos.tar.gz nvm
+          tar -czf naag-nvm-1.0-macos.tar.gz nvm examples README.md vscode-naag
+
       - uses: actions/upload-artifact@v4
         with:
           name: macos
           path: naag-nvm-1.0-macos.tar.gz
 
-  release:
-    needs: [build-win64, build-win32, build-linux-x64, build-macos]
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows-x64, build-windows-x86, build-linux-x64, build-macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            artifacts/win64/NaagSetup-1.0-win64.exe
-            artifacts/win32/NaagSetup-1.0-win32.exe
+            artifacts/win64/Naag-1.0.0-win64.msix
+            artifacts/win64/NaagDevCert.cer
+            artifacts/win64/NaagSetup-1.0.0-win64.exe
+            artifacts/win32/NaagSetup-1.0.0-win32.exe
             artifacts/linux-x64/naag-nvm-1.0-linux-x64.tar.gz
             artifacts/macos/naag-nvm-1.0-macos.tar.gz

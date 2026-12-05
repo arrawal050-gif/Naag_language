@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0\.."
 
-set "STAGE=D:\Naag_language\dist_pkg"
+set "STAGE=%CD%\dist_pkg"
 
 echo [1/6] Cleaning staging directory: %STAGE%
 if exist "%STAGE%" rmdir /s /q "%STAGE%"
