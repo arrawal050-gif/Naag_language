@@ -19,11 +19,18 @@ if %ERRORLEVEL% neq 0 (
 )
 strip --strip-all bin\nvm.exe >nul 2>&1
 
-g++ -std=c++17 -O2 -Wall -Wextra -static %EXTRA_FLAGS% -mwindows src/naag_idle.cpp -o bin\naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
+windres src/naag_idle.rc -O coff -o bin\naag_idle_res.o
+if %ERRORLEVEL% neq 0 (
+    echo Build failed: windres naag_idle.rc
+    exit /b %ERRORLEVEL%
+)
+
+g++ -std=c++17 -O2 -Wall -Wextra -static %EXTRA_FLAGS% -mwindows src/naag_idle.cpp bin\naag_idle_res.o -o bin\naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
 if %ERRORLEVEL% neq 0 (
     echo Build failed: naag_idle.exe
     exit /b %ERRORLEVEL%
 )
+del /q bin\naag_idle_res.o >nul 2>&1
 strip --strip-all bin\naag_idle.exe >nul 2>&1
 
 echo Build succeeded: %CD%\bin\nvm.exe and %CD%\bin\naag_idle.exe

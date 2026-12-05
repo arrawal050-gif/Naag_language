@@ -22,7 +22,9 @@ jobs:
           if not exist bin mkdir bin
           g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin\nvm.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
           strip --strip-all bin\nvm.exe
-          g++ -std=c++17 -O2 -Wall -Wextra -static -mwindows src/naag_idle.cpp -o bin\naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
+          windres src/naag_idle.rc -O coff -o bin\naag_idle_res.o
+          g++ -std=c++17 -O2 -Wall -Wextra -static -mwindows src/naag_idle.cpp bin\naag_idle_res.o -o bin\naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
+          del /q bin\naag_idle_res.o
           strip --strip-all bin\naag_idle.exe
 
       - name: Stage distribution layout
@@ -62,7 +64,9 @@ jobs:
           mkdir -p bin
           g++ -std=c++17 -O2 -Wall -Wextra -static -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
           strip --strip-all bin/nvm.exe
-          g++ -std=c++17 -O2 -Wall -Wextra -static -mwindows src/naag_idle.cpp -o bin/naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
+          windres src/naag_idle.rc -O coff -o bin/naag_idle_res.o
+          g++ -std=c++17 -O2 -Wall -Wextra -static -mwindows src/naag_idle.cpp bin/naag_idle_res.o -o bin/naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
+          rm -f bin/naag_idle_res.o
           strip --strip-all bin/naag_idle.exe
 
       - name: Stage distribution layout
