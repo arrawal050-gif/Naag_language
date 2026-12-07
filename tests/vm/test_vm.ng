@@ -1,0 +1,46 @@
+kaam inner_throw() {
+    x = 10 / 0
+    wapas x
+}
+
+kaam outer_try() {
+    try {
+        wapas inner_throw()
+    } pakdo err {
+        wapas "caught_in_fn"
+    }
+}
+
+shuru {
+    // Booleans & logic
+    dikha(sahi and not galat)
+    dikha(khali == khali)
+
+    // Lists & dicts & chained indexing
+    mat = [[1, 2], [3, 4]]
+    mat[1][0] = 99
+    dikha(mat[1][0])
+
+    d = {"name": "Naag", "ver": 1}
+    d["ver"] = 2
+    dikha(d["name"] + ":" + text(d["ver"]))
+
+    // String indexing & lambai
+    txt = "ABC"
+    dikha(txt[1] + ":" + text(lambai(txt)))
+
+    // Exception across function call
+    dikha(outer_try())
+
+    // Nested try/pakdo
+    try {
+        try {
+            bad = [1][5]
+        } pakdo e1 {
+            dikha("inner_ok")
+            bad2 = 1 % 0
+        }
+    } pakdo e2 {
+        dikha("outer_ok")
+    }
+} khatam

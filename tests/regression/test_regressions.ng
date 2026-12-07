@@ -1,0 +1,40 @@
+kaam ret_inside_try(flag) {
+    try {
+        agar flag {
+            wapas "early_ret"
+        }
+        x = 1 / 0
+    } pakdo e {
+        wapas "caught"
+    }
+    wapas "end"
+}
+
+shuru {
+    // 1. Return inside try must pop tryHandler cleanly
+    dikha(ret_inside_try(sahi))
+    // Throw outside ret_inside_try must NOT jump into stale tryHandler!
+    try {
+        z = 1 / 0
+    } pakdo outer_e {
+        dikha("clean_outer_catch")
+    }
+
+    // 2. bas_kar inside try inside loop must pop tryHandler cleanly
+    i = 0
+    jab_tak i < 3 {
+        i = i + 1
+        try {
+            agar i == 2 {
+                bas_kar
+            }
+        } pakdo loop_e {
+            dikha("should_not_run")
+        }
+    }
+    try {
+        z2 = 1 / 0
+    } pakdo after_break_e {
+        dikha("break_try_clean")
+    }
+} khatam

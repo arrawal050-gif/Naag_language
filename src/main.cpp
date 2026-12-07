@@ -3,10 +3,12 @@
 #include "compiler.hpp"
 #include "dap.hpp"
 #include "serializer.hpp"
+#include "stdlib.hpp"
 #include "token.hpp"
 #include "vm.hpp"
 
 #include <cctype>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -38,6 +40,16 @@ void writeFileText(const std::string& path, const std::string& content) {
         throw std::runtime_error("File save karne mein dikkat aayi: " + path);
     }
     out << content;
+}
+
+void setScriptDirFromPath(const std::string& filePath) {
+    std::error_code ec;
+    std::filesystem::path absPath = std::filesystem::absolute(std::filesystem::path(filePath), ec);
+    if (!ec && absPath.has_parent_path()) {
+        naag::StdLib::setScriptDir(absPath.parent_path().lexically_normal().string());
+    } else {
+        naag::StdLib::setScriptDir("");
+    }
 }
 
 void printErrorWithSourcePointer(const std::string& errMsg,
@@ -100,7 +112,8 @@ void printKeywords() {
               << "  bar_bar N { ... }      repeat N times\n"
               << "  kaam fn(a) { wapas a } define function / return\n"
               << "  try { ... } pakdo (e)  exception handling\n"
-              << "  lao \"module\"           import (math_box, file_box, table, web)\n"
+              << "  lao \"module\"           import (math_box, file_box, table, web, game, ml_box,\n"
+              << "                         ai_box, json_box, system, text_box, awaz, hardware)\n"
               << "  sahi / galat / khali   true / false / null\n"
               << "  and / or / not         logical operators\n";
 }
@@ -158,8 +171,17 @@ int runRepl() {
             continue;
         }
 
-        for (char c : line) {
-            if (c == '{') ++braceDepth;
+        bool inStr = false;
+        for (size_t i = 0; i < line.size(); ++i) {
+            char c = line[i];
+            if (inStr) {
+                if (c == '\\' && i + 1 < line.size()) { ++i; continue; }
+                if (c == '"') inStr = false;
+                continue;
+            }
+            if (c == '/' && i + 1 < line.size() && line[i + 1] == '/') break;
+            if (c == '"') inStr = true;
+            else if (c == '{') ++braceDepth;
             else if (c == '}') --braceDepth;
         }
         buffer += line + "\n";
@@ -231,6 +253,7 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
             std::string srcPath = argv[2];
+            setScriptDirFromPath(srcPath);
             std::string source = readFileText(srcPath);
             naag::Lexer lexer(source);
             auto tokens = lexer.tokenize();
@@ -246,6 +269,7 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
             std::string srcPath = argv[2];
+            setScriptDirFromPath(srcPath);
             std::string source = readFileText(srcPath);
             naag::AutoFixResult res = naag::autoFixNaagSource(source);
             if (res.changed) {
@@ -283,6 +307,7 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
             std::string srcPath = argv[2];
+            setScriptDirFromPath(srcPath);
             std::string source = readFileText(srcPath);
             try {
                 naag::Lexer lexer(source);
@@ -306,6 +331,7 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
             std::string ngcPath = argv[2];
+            setScriptDirFromPath(ngcPath);
             naag::BytecodeChunk chunk = naag::Serializer::readFromFile(ngcPath);
             naag::NVM vm;
             vm.execute(chunk);
@@ -314,6 +340,7 @@ int main(int argc, char* argv[]) {
 
         if (argc == 2) {
             std::string srcPath = arg1;
+            setScriptDirFromPath(srcPath);
             std::string source = readFileText(srcPath);
             naag::BytecodeChunk chunk;
             try {

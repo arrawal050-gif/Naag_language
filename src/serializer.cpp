@@ -10,12 +10,70 @@ namespace {
 constexpr char kMagic[4] = {'N', 'A', 'A', 'G'};
 constexpr uint8_t kVersion = 0x01;
 
+constexpr uint64_t kMaxFileSize         = 64ULL * 1024ULL * 1024ULL;
+constexpr uint32_t kMaxConstants        = 100000;
+constexpr uint32_t kMaxInstructions     = 1000000;
+constexpr uint32_t kMaxFunctions        = 10000;
+constexpr uint32_t kMaxParams           = 255;
+constexpr uint32_t kMaxStringLength     = 16U * 1024U * 1024U;
+constexpr uint32_t kMaxIdentifierLength = 4096;
+
 enum class ConstTag : uint8_t {
     NUMBER = 0x01,
     STRING = 0x02,
     BOOL   = 0x03,
     NULL_T = 0x04
 };
+
+bool isValidOpCode(uint8_t op) {
+    return (op >= static_cast<uint8_t>(OpCode::OP_PUSH_CONST) &&
+            op <= static_cast<uint8_t>(OpCode::OP_SORT_LIST)) ||
+           op == static_cast<uint8_t>(OpCode::OP_HALT);
+}
+
+void validateCodeBlock(const std::vector<Instruction>& code,
+                       const BytecodeChunk& chunk,
+                       const std::string& scopeName) {
+    for (size_t i = 0; i < code.size(); ++i) {
+        const Instruction& instr = code[i];
+        switch (instr.op) {
+            case OpCode::OP_PUSH_CONST:
+                if (instr.operand >= chunk.constants.size()) {
+                    throw std::runtime_error("Corrupted .ngc file (" + scopeName + "): invalid constant index.");
+                }
+                break;
+            case OpCode::OP_LOAD_VAR:
+            case OpCode::OP_STORE_VAR:
+            case OpCode::OP_IMPORT:
+            case OpCode::OP_CALL_NATIVE:
+                if (instr.operand >= chunk.constants.size() ||
+                    !std::holds_alternative<std::string>(chunk.constants[instr.operand])) {
+                    throw std::runtime_error("Corrupted .ngc file (" + scopeName + "): invalid string constant reference.");
+                }
+                break;
+            case OpCode::OP_CALL:
+                if (instr.operand >= chunk.functions.size()) {
+                    throw std::runtime_error("Corrupted .ngc file (" + scopeName + "): invalid function index.");
+                }
+                break;
+            case OpCode::OP_JUMP:
+            case OpCode::OP_JUMP_IF_FALSE:
+            case OpCode::OP_TRY_BEGIN:
+                if (instr.operand >= code.size()) {
+                    throw std::runtime_error("Corrupted .ngc file (" + scopeName + "): invalid jump destination.");
+                }
+                break;
+            case OpCode::OP_BUILD_LIST:
+            case OpCode::OP_BUILD_DICT:
+                if (instr.operand > kMaxConstants) {
+                    throw std::runtime_error("Corrupted .ngc file (" + scopeName + "): collection literal size limit exceeded.");
+                }
+                break;
+            default:
+                break;
+        }
+    }
+}
 
 template <typename T>
 void writeRaw(std::ofstream& out, const T& val) {
@@ -124,6 +182,20 @@ BytecodeChunk Serializer::readFromFile(const std::string& path) {
         throw std::runtime_error("File khul nahi paayi: " + path);
     }
 
+    in.seekg(0, std::ios::end);
+    std::streamoff fileSizeOff = in.tellg();
+    if (fileSizeOff < 17 || static_cast<uint64_t>(fileSizeOff) > kMaxFileSize) {
+        throw std::runtime_error("Corrupted .ngc file: invalid or oversized file (" + path + ").");
+    }
+    uint64_t fileSize = static_cast<uint64_t>(fileSizeOff);
+    in.seekg(0, std::ios::beg);
+
+    auto remainingBytes = [&]() -> uint64_t {
+        std::streamoff pos = in.tellg();
+        if (pos < 0 || static_cast<uint64_t>(pos) > fileSize) return 0;
+        return fileSize - static_cast<uint64_t>(pos);
+    };
+
     char magic[4] = {};
     if (!in.read(magic, 4) || std::memcmp(magic, kMagic, 4) != 0) {
         throw std::runtime_error("Ye valid .ngc bytecode file nahi hai (NAAG header missing).");
@@ -138,6 +210,9 @@ BytecodeChunk Serializer::readFromFile(const std::string& path) {
     BytecodeChunk chunk;
     uint32_t constCount = 0;
     readRaw(in, constCount);
+    if (constCount > kMaxConstants || static_cast<uint64_t>(constCount) > remainingBytes()) {
+        throw std::runtime_error("Corrupted .ngc file: constant pool count exceeds limits.");
+    }
     chunk.constants.reserve(constCount);
 
     for (uint32_t i = 0; i < constCount; ++i) {
@@ -154,6 +229,9 @@ BytecodeChunk Serializer::readFromFile(const std::string& path) {
             case ConstTag::STRING: {
                 uint32_t len = 0;
                 readRaw(in, len);
+                if (len > kMaxStringLength || static_cast<uint64_t>(len) > remainingBytes()) {
+                    throw std::runtime_error("Corrupted .ngc file: string length exceeds limits.");
+                }
                 std::string s(len, '\0');
                 if (len > 0 && !in.read(&s[0], len)) {
                     throw std::runtime_error("Corrupted .ngc file: string data adhoora hai.");
@@ -178,6 +256,11 @@ BytecodeChunk Serializer::readFromFile(const std::string& path) {
 
     uint32_t codeCount = 0;
     readRaw(in, codeCount);
+    constexpr uint64_t kInstrBytes = 9; // uint8_t + uint32_t + int32_t
+    if (codeCount > kMaxInstructions ||
+        static_cast<uint64_t>(codeCount) > remainingBytes() / kInstrBytes) {
+        throw std::runtime_error("Corrupted .ngc file: instruction count exceeds limits.");
+    }
     chunk.code.reserve(codeCount);
 
     for (uint32_t i = 0; i < codeCount; ++i) {
@@ -187,31 +270,49 @@ BytecodeChunk Serializer::readFromFile(const std::string& path) {
         readRaw(in, op);
         readRaw(in, operand);
         readRaw(in, line);
+        if (!isValidOpCode(op)) {
+            throw std::runtime_error("Corrupted .ngc file: unknown opcode " + std::to_string(op));
+        }
         chunk.code.push_back(Instruction{static_cast<OpCode>(op), operand, static_cast<int>(line)});
     }
 
     uint32_t funcCount = 0;
     readRaw(in, funcCount);
+    if (funcCount > kMaxFunctions || static_cast<uint64_t>(funcCount) > remainingBytes() / 12) {
+        throw std::runtime_error("Corrupted .ngc file: function count exceeds limits.");
+    }
     chunk.functions.reserve(funcCount);
 
     for (uint32_t i = 0; i < funcCount; ++i) {
         FunctionInfo fn;
         uint32_t nameLen = 0;
         readRaw(in, nameLen);
+        if (nameLen == 0 || nameLen > kMaxIdentifierLength ||
+            static_cast<uint64_t>(nameLen) > remainingBytes()) {
+            throw std::runtime_error("Corrupted .ngc file: invalid function name length.");
+        }
         fn.name.resize(nameLen);
-        if (nameLen > 0 && !in.read(&fn.name[0], nameLen)) {
+        if (!in.read(&fn.name[0], nameLen)) {
             throw std::runtime_error("Corrupted .ngc file: function name adhoora hai.");
         }
         readRaw(in, fn.arity);
 
         uint32_t paramCount = 0;
         readRaw(in, paramCount);
+        if (paramCount > kMaxParams || fn.arity != paramCount ||
+            static_cast<uint64_t>(paramCount) > remainingBytes() / 4) {
+            throw std::runtime_error("Corrupted .ngc file: inconsistent function arity/parameter count.");
+        }
         fn.params.reserve(paramCount);
         for (uint32_t p = 0; p < paramCount; ++p) {
             uint32_t pLen = 0;
             readRaw(in, pLen);
+            if (pLen == 0 || pLen > kMaxIdentifierLength ||
+                static_cast<uint64_t>(pLen) > remainingBytes()) {
+                throw std::runtime_error("Corrupted .ngc file: invalid parameter name length.");
+            }
             std::string param(pLen, '\0');
-            if (pLen > 0 && !in.read(&param[0], pLen)) {
+            if (!in.read(&param[0], pLen)) {
                 throw std::runtime_error("Corrupted .ngc file: parameter name adhoora hai.");
             }
             fn.params.push_back(std::move(param));
@@ -219,6 +320,10 @@ BytecodeChunk Serializer::readFromFile(const std::string& path) {
 
         uint32_t fnCodeCount = 0;
         readRaw(in, fnCodeCount);
+        if (fnCodeCount > kMaxInstructions ||
+            static_cast<uint64_t>(fnCodeCount) > remainingBytes() / kInstrBytes) {
+            throw std::runtime_error("Corrupted .ngc file: function bytecode count exceeds limits.");
+        }
         fn.code.reserve(fnCodeCount);
         for (uint32_t c = 0; c < fnCodeCount; ++c) {
             uint8_t op = 0;
@@ -227,10 +332,22 @@ BytecodeChunk Serializer::readFromFile(const std::string& path) {
             readRaw(in, op);
             readRaw(in, operand);
             readRaw(in, line);
+            if (!isValidOpCode(op)) {
+                throw std::runtime_error("Corrupted .ngc file: unknown opcode in function '" + fn.name + "'.");
+            }
             fn.code.push_back(Instruction{static_cast<OpCode>(op), operand, static_cast<int>(line)});
         }
 
         chunk.functions.push_back(std::move(fn));
+    }
+
+    if (in.peek() != std::char_traits<char>::eof()) {
+        throw std::runtime_error("Corrupted .ngc file: unexpected trailing data.");
+    }
+
+    validateCodeBlock(chunk.code, chunk, "<shuru>");
+    for (const auto& fn : chunk.functions) {
+        validateCodeBlock(fn.code, chunk, fn.name);
     }
 
     return chunk;

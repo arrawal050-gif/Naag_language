@@ -21,10 +21,12 @@
 #endif
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <random>
@@ -906,7 +908,10 @@ getModules() {
                     {"power", 2},
                     {"root", 1}}},
                   {"file_box",
-                   {{"file_padho", 1}, {"file_likho", 2}, {"file_jodo", 2}}},
+                   {{"file_padho", 1},
+                    {"file_likho", 2},
+                    {"file_jodo", 2},
+                    {"script_path", 1}}},
                   {"table",
                    {{"csv_kholo", 1},
                     {"rows_gino", 1},
@@ -973,10 +978,23 @@ getModules() {
   return kModules;
 }
 
+std::string &getScriptDirStorage() {
+  static std::string scriptDir;
+  return scriptDir;
+}
+
 } // namespace
 
 void StdLib::setFunctionInvoker(FunctionInvoker invoker) {
   getInvoker() = std::move(invoker);
+}
+
+void StdLib::setScriptDir(const std::string &dir) {
+  getScriptDirStorage() = dir;
+}
+
+const std::string &StdLib::getScriptDir() {
+  return getScriptDirStorage();
 }
 
 bool StdLib::isValidModule(const std::string &moduleName) {
@@ -1104,6 +1122,18 @@ Value StdLib::callNative(const std::string &fnName,
     }
     out << content;
     return true;
+  }
+  if (fnName == "script_path") {
+    std::string rel = expectString(args[0], line, "script_path");
+    std::filesystem::path relPath(rel);
+    if (relPath.is_absolute() || getScriptDirStorage().empty()) {
+      return rel;
+    }
+    std::filesystem::path base(getScriptDirStorage());
+    if (rel.empty() || rel == ".") {
+      return base.lexically_normal().string();
+    }
+    return (base / relPath).lexically_normal().string();
   }
 
   // --- table ---
@@ -1389,6 +1419,118 @@ Value StdLib::callNative(const std::string &fnName,
       return out.str();
     };
 
+    auto makeHttpError = [](int status, const char *statusText) -> std::string {
+      std::string body = std::to_string(status) + " " + statusText;
+      std::ostringstream out;
+      out << "HTTP/1.1 " << status << " " << statusText << "\r\n"
+          << "Content-Type: text/plain; charset=UTF-8\r\n"
+          << "Content-Length: " << body.size() << "\r\n"
+          << "Connection: close\r\n\r\n"
+          << body;
+      return out.str();
+    };
+
+    auto processHttpClient = [&](auto recvFn, auto sendAllFn) {
+      constexpr size_t kMaxHttpRequestBytes = 4U * 1024U * 1024U;
+      constexpr size_t kMaxHttpHeaderBytes = 64U * 1024U;
+      std::string rawReq;
+      char reqBuf[4096];
+      size_t headerEnd = std::string::npos;
+      size_t contentLength = 0;
+
+      while (true) {
+        int received = recvFn(reqBuf, sizeof(reqBuf));
+        if (received <= 0) {
+          return; // Client disconnected or timed out before completing request
+        }
+        size_t chunkLen = static_cast<size_t>(received);
+        if (rawReq.size() > kMaxHttpRequestBytes ||
+            chunkLen > kMaxHttpRequestBytes - rawReq.size()) {
+          sendAllFn(makeHttpError(413, "Payload Too Large"));
+          return;
+        }
+        rawReq.append(reqBuf, chunkLen);
+
+        if (headerEnd == std::string::npos) {
+          headerEnd = rawReq.find("\r\n\r\n");
+          if (headerEnd == std::string::npos) {
+            if (rawReq.size() > kMaxHttpHeaderBytes) {
+              sendAllFn(makeHttpError(431, "Request Header Fields Too Large"));
+              return;
+            }
+            continue;
+          }
+          if (headerEnd > kMaxHttpHeaderBytes) {
+            sendAllFn(makeHttpError(431, "Request Header Fields Too Large"));
+            return;
+          }
+
+          // Parse Content-Length line-by-line (case-insensitive)
+          std::string hdrs = rawReq.substr(0, headerEnd);
+          size_t lineStart = 0;
+          bool hasContentLength = false;
+          while (lineStart <= hdrs.size()) {
+            size_t lineEnd = hdrs.find("\r\n", lineStart);
+            if (lineEnd == std::string::npos) lineEnd = hdrs.size();
+            std::string hdrLine = hdrs.substr(lineStart, lineEnd - lineStart);
+            lineStart = lineEnd + 2;
+
+            size_t colon = hdrLine.find(':');
+            if (colon == std::string::npos) continue;
+            std::string key = hdrLine.substr(0, colon);
+            std::transform(key.begin(), key.end(), key.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (key == "content-length") {
+              std::string val = hdrLine.substr(colon + 1);
+              size_t first = val.find_first_not_of(" \t");
+              size_t last = val.find_last_not_of(" \t");
+              if (first == std::string::npos) {
+                sendAllFn(makeHttpError(400, "Bad Request"));
+                return;
+              }
+              val = val.substr(first, last - first + 1);
+              for (unsigned char ch : val) {
+                if (!std::isdigit(ch)) {
+                  sendAllFn(makeHttpError(400, "Bad Request"));
+                  return;
+                }
+              }
+              uint64_t parsedLen = 0;
+              bool overflowed = false;
+              for (unsigned char ch : val) {
+                uint64_t digit = static_cast<uint64_t>(ch - '0');
+                if (parsedLen > (kMaxHttpRequestBytes - digit) / 10ULL) {
+                  overflowed = true;
+                  break;
+                }
+                parsedLen = parsedLen * 10ULL + digit;
+              }
+              size_t maxBody = kMaxHttpRequestBytes - (headerEnd + 4);
+              if (overflowed || parsedLen > maxBody) {
+                sendAllFn(makeHttpError(413, "Payload Too Large"));
+                return;
+              }
+              if (hasContentLength && parsedLen != contentLength) {
+                sendAllFn(makeHttpError(400, "Bad Request"));
+                return;
+              }
+              hasContentLength = true;
+              contentLength = static_cast<size_t>(parsedLen);
+            }
+          }
+        }
+
+        if (headerEnd != std::string::npos &&
+            rawReq.size() >= headerEnd + 4 + contentLength) {
+          rawReq.resize(headerEnd + 4 + contentLength);
+          break;
+        }
+      }
+
+      std::string response = handleHttpRequest(rawReq);
+      sendAllFn(response);
+    };
+
 #ifdef _WIN32
     WSADATA wsaData;
     if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
@@ -1431,36 +1573,23 @@ Value StdLib::callNative(const std::string &fnName,
       SOCKET clientSock = accept(serverSock, nullptr, nullptr);
       if (clientSock == INVALID_SOCKET)
         continue;
-      std::string rawReq;
-      char reqBuf[4096];
-      size_t headerEnd = std::string::npos;
-      size_t contentLength = 0;
-      while (true) {
-        int received = recv(clientSock, reqBuf, sizeof(reqBuf), 0);
-        if (received <= 0) break;
-        rawReq.append(reqBuf, static_cast<size_t>(received));
-        if (headerEnd == std::string::npos) {
-          headerEnd = rawReq.find("\r\n\r\n");
-          if (headerEnd != std::string::npos) {
-            std::string hdrs = rawReq.substr(0, headerEnd);
-            std::string lowHdrs = hdrs;
-            std::transform(lowHdrs.begin(), lowHdrs.end(), lowHdrs.begin(),
-                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-            size_t clPos = lowHdrs.find("content-length:");
-            if (clPos != std::string::npos) {
-              try {
-                contentLength = static_cast<size_t>(std::stoul(lowHdrs.substr(clPos + 15)));
-              } catch (...) { contentLength = 0; }
+      DWORD timeoutMs = 5000;
+      setsockopt(clientSock, SOL_SOCKET, SO_RCVTIMEO,
+                 reinterpret_cast<const char *>(&timeoutMs), sizeof(timeoutMs));
+      processHttpClient(
+          [&](char *buf, size_t len) -> int {
+            return recv(clientSock, buf, static_cast<int>(len), 0);
+          },
+          [&](const std::string &resp) {
+            size_t sentTotal = 0;
+            while (sentTotal < resp.size()) {
+              int n = send(clientSock, resp.data() + sentTotal,
+                           static_cast<int>(resp.size() - sentTotal), 0);
+              if (n <= 0) break;
+              sentTotal += static_cast<size_t>(n);
             }
-          }
-        }
-        if (headerEnd != std::string::npos &&
-            rawReq.size() >= headerEnd + 4 + contentLength) {
-          break;
-        }
-      }
-      std::string response = handleHttpRequest(rawReq);
-      send(clientSock, response.data(), static_cast<int>(response.size()), 0);
+          });
+      shutdown(clientSock, SD_SEND);
       closesocket(clientSock);
     }
     closesocket(serverSock);
@@ -1499,13 +1628,25 @@ Value StdLib::callNative(const std::string &fnName,
       int clientSock = accept(serverSock, nullptr, nullptr);
       if (clientSock < 0)
         continue;
-      char reqBuf[4096];
-      ssize_t received = recv(clientSock, reqBuf, sizeof(reqBuf) - 1, 0);
-      std::string rawReq =
-          (received > 0) ? std::string(reqBuf, static_cast<size_t>(received))
-                         : "";
-      std::string response = handleHttpRequest(rawReq);
-      send(clientSock, response.data(), response.size(), 0);
+      struct timeval tv{};
+      tv.tv_sec = 5;
+      tv.tv_usec = 0;
+      setsockopt(clientSock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+      processHttpClient(
+          [&](char *buf, size_t len) -> int {
+            ssize_t r = recv(clientSock, buf, len, 0);
+            return (r <= 0) ? -1 : static_cast<int>(r);
+          },
+          [&](const std::string &resp) {
+            size_t sentTotal = 0;
+            while (sentTotal < resp.size()) {
+              ssize_t n = send(clientSock, resp.data() + sentTotal,
+                               resp.size() - sentTotal, 0);
+              if (n <= 0) break;
+              sentTotal += static_cast<size_t>(n);
+            }
+          });
+      shutdown(clientSock, SHUT_WR);
       close(clientSock);
     }
     close(serverSock);

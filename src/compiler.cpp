@@ -46,8 +46,8 @@ const Token &Compiler::consume(TokenType type,
   if (check(type)) {
     return advance();
   }
-  throw std::runtime_error("Line " + std::to_string(peek().line) + ": " +
-                           errorMessage);
+  throw std::runtime_error("Line " + std::to_string(peek().line) + ", Col " +
+                           std::to_string(peek().column) + ": " + errorMessage);
 }
 
 void Compiler::emit(OpCode op, uint32_t operand, int line) {
@@ -94,7 +94,8 @@ void Compiler::parseProgram() {
     }
   }
 
-  emit(OpCode::OP_HALT, 0, previous().line);
+  int haltLine = (pos_ > 0) ? previous().line : peek().line;
+  emit(OpCode::OP_HALT, 0, haltLine);
 }
 
 void Compiler::parseBlock() {
@@ -113,7 +114,8 @@ void Compiler::parseImport() {
   if (!StdLib::isValidModule(modTok.lexeme)) {
     throw std::runtime_error(
         "Line " + std::to_string(line) + ": Anjaan module '" + modTok.lexeme +
-        "'! Available modules: math_box, file_box, table, web.");
+        "'! Available modules: math_box, file_box, table, web, game, ml_box, "
+        "ai_box, json_box, system, text_box, awaz, hardware.");
   }
   const auto &funcs = StdLib::getModuleFunctions(modTok.lexeme);
   for (const auto &kv : funcs) {
@@ -145,6 +147,13 @@ void Compiler::parseFunctionDecl() {
       Token paramTok =
           consume(TokenType::IDENTIFIER,
                   "Parameter ka naam valid identifier hona chahiye.");
+      for (const auto &existing : params) {
+        if (existing == paramTok.lexeme) {
+          throw std::runtime_error("Line " + std::to_string(paramTok.line) +
+                                   ": Duplicate parameter '" + paramTok.lexeme +
+                                   "' in function '" + nameTok.lexeme + "'.");
+        }
+      }
       params.push_back(paramTok.lexeme);
     } while (match(TokenType::COMMA));
   }
@@ -162,9 +171,11 @@ void Compiler::parseFunctionDecl() {
   std::vector<LoopContext> savedLoops = std::move(loopStack_);
   loopStack_.clear();
   bool savedInFn = inFunction_;
+  size_t savedTryBase = funcTryBase_;
 
   currentCode_ = &chunk_.functions[fnIdx].code;
   inFunction_ = true;
+  funcTryBase_ = tryDepth_;
 
   parseBlock();
 
@@ -175,6 +186,7 @@ void Compiler::parseFunctionDecl() {
   currentCode_ = savedCode;
   loopStack_ = std::move(savedLoops);
   inFunction_ = savedInFn;
+  funcTryBase_ = savedTryBase;
 }
 
 void Compiler::parseStatement() {
@@ -199,6 +211,9 @@ void Compiler::parseStatement() {
       emit(OpCode::OP_PUSH_NULL, 0, line);
     } else {
       parseExpression();
+    }
+    for (size_t d = tryDepth_; d > funcTryBase_; --d) {
+      emit(OpCode::OP_TRY_END, 0, line);
     }
     emit(OpCode::OP_RETURN, 0, line);
     return;
@@ -234,7 +249,10 @@ void Compiler::parseStatement() {
     if (loopStack_.empty()) {
       throw std::runtime_error(
           "Line " + std::to_string(line) +
-          ": 'bas_kar' sirf 'jab_tak' loop ke andar hi use kar sakte hain!");
+          ": 'bas_kar' sirf loop ('jab_tak', 'har_ek', 'bar_bar') ke andar hi use kar sakte hain!");
+    }
+    for (size_t d = tryDepth_; d > loopStack_.back().tryDepth; --d) {
+      emit(OpCode::OP_TRY_END, 0, line);
     }
     size_t brkIdx = emitJump(OpCode::OP_JUMP, line);
     loopStack_.back().breakJumps.push_back(brkIdx);
@@ -246,7 +264,10 @@ void Compiler::parseStatement() {
     if (loopStack_.empty()) {
       throw std::runtime_error(
           "Line " + std::to_string(line) +
-          ": 'agla' sirf 'jab_tak' loop ke andar hi use kar sakte hain!");
+          ": 'agla' sirf loop ('jab_tak', 'har_ek', 'bar_bar') ke andar hi use kar sakte hain!");
+    }
+    for (size_t d = tryDepth_; d > loopStack_.back().tryDepth; --d) {
+      emit(OpCode::OP_TRY_END, 0, line);
     }
     emit(OpCode::OP_JUMP, static_cast<uint32_t>(loopStack_.back().loopStart),
          line);
@@ -326,7 +347,7 @@ void Compiler::parseIfStatement() {
 void Compiler::parseWhileStatement() {
   int line = previous().line;
   size_t loopStart = currentCode_->size();
-  loopStack_.push_back(LoopContext{loopStart, {}});
+  loopStack_.push_back(LoopContext{loopStart, {}, tryDepth_});
 
   parseExpression();
   size_t exitJump = emitJump(OpCode::OP_JUMP_IF_FALSE, line);
@@ -365,7 +386,7 @@ void Compiler::parseForEachStatement() {
   emit(OpCode::OP_STORE_VAR, idxVarIdx, line);
 
   size_t loopStart = currentCode_->size();
-  loopStack_.push_back(LoopContext{loopStart, {}});
+  loopStack_.push_back(LoopContext{loopStart, {}, tryDepth_});
 
   // Condition: __iter_idx < lambai(__iter_list)
   emit(OpCode::OP_LOAD_VAR, idxVarIdx, line);
@@ -415,7 +436,7 @@ void Compiler::parseRepeatStatement() {
   emit(OpCode::OP_STORE_VAR, idxVarIdx, line);
 
   size_t loopStart = currentCode_->size();
-  loopStack_.push_back(LoopContext{loopStart, {}});
+  loopStack_.push_back(LoopContext{loopStart, {}, tryDepth_});
 
   emit(OpCode::OP_LOAD_VAR, idxVarIdx, line);
   emit(OpCode::OP_LOAD_VAR, countVarIdx, line);
@@ -442,7 +463,9 @@ void Compiler::parseTryStatement() {
   int line = previous().line;
   size_t tryBeginIdx = emitJump(OpCode::OP_TRY_BEGIN, line);
 
+  ++tryDepth_;
   parseBlock();
+  --tryDepth_;
 
   emit(OpCode::OP_TRY_END, 0, previous().line);
   size_t endJump = emitJump(OpCode::OP_JUMP, previous().line);
@@ -596,7 +619,15 @@ void Compiler::parsePostfix() {
 void Compiler::parsePrimary() {
   if (match(TokenType::NUMBER_LITERAL)) {
     const Token &tok = previous();
-    double val = std::stod(tok.lexeme);
+    double val = 0.0;
+    try {
+      val = std::stod(tok.lexeme);
+    } catch (...) {
+      throw std::runtime_error("Line " + std::to_string(tok.line) + ", Col " +
+                               std::to_string(tok.column) +
+                               ": Number literal range se bahar hai: '" +
+                               tok.lexeme + "'.");
+    }
     uint32_t idx = chunk_.addConstant(val);
     emit(OpCode::OP_PUSH_CONST, idx, tok.line);
     return;
@@ -867,7 +898,8 @@ if (match(TokenType::LPAREN)) {
   return;
 }
 
-throw std::runtime_error("Line " + std::to_string(peek().line) + ": Yahan '" +
+throw std::runtime_error("Line " + std::to_string(peek().line) + ", Col " +
+                         std::to_string(peek().column) + ": Yahan '" +
                          peek().lexeme +
                          "' samajh nahi aaya (unexpected token).");
 }

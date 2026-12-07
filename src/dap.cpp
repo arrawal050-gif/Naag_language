@@ -368,6 +368,7 @@ int runDapServer() {
     bool vmStarted = false;
 
     auto readDapMessage = [&]() -> std::string {
+        constexpr int kMaxDapContentLength = 4 * 1024 * 1024;
         std::string headerLine;
         int contentLength = -1;
         while (true) {
@@ -376,14 +377,21 @@ int runDapServer() {
             while ((ch = std::fgetc(stdin)) != EOF) {
                 if (ch == '\n') break;
                 if (ch != '\r') headerLine.push_back(static_cast<char>(ch));
+                if (headerLine.size() > 8192) return "";
             }
             if (ch == EOF && headerLine.empty()) return "";
             if (headerLine.empty()) break;
-            if (headerLine.rfind("Content-Length:", 0) == 0) {
-                contentLength = std::stoi(headerLine.substr(15));
+            std::string low = headerLine;
+            for (char& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (low.rfind("content-length:", 0) == 0) {
+                try {
+                    contentLength = std::stoi(headerLine.substr(15));
+                } catch (...) {
+                    return "";
+                }
             }
         }
-        if (contentLength <= 0) return "";
+        if (contentLength <= 0 || contentLength > kMaxDapContentLength) return "";
         std::string body(static_cast<size_t>(contentLength), '\0');
         size_t totalRead = 0;
         while (totalRead < static_cast<size_t>(contentLength)) {
@@ -399,8 +407,18 @@ int runDapServer() {
         std::string msg = readDapMessage();
         if (msg.empty()) break;
 
+        size_t firstNonWs = msg.find_first_not_of(" \t\r\n");
+        if (firstNonWs == std::string::npos || msg[firstNonWs] != '{') {
+            sendResponse(0, "", false, "{}", "Malformed DAP JSON payload.");
+            continue;
+        }
+
         int reqSeq = jsonGetInt(msg, "seq", 0);
         std::string cmd = jsonGetString(msg, "command");
+        if (cmd.empty()) {
+            sendResponse(reqSeq, "", false, "{}", "Missing DAP command.");
+            continue;
+        }
 
         if (cmd == "initialize") {
             sendResponse(reqSeq, cmd, true,

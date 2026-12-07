@@ -42,6 +42,8 @@ using DebugHook = std::function<DebugAction(const DebugSnapshot &snap,
 class NVM {
 public:
   static constexpr size_t kMaxCallDepth = 1000;
+  static constexpr size_t kMaxStackSize = 65536;
+  static constexpr size_t kMaxCollectionSize = 1000000;
 
   void setDebugHook(DebugHook hook);
   void setStopOnEntry(bool stop);

@@ -53,6 +53,9 @@ char Lexer::advance() {
   char c = source_[pos_++];
   if (c == '\n') {
     ++line_;
+    column_ = 1;
+  } else {
+    ++column_;
   }
   return c;
 }
@@ -74,6 +77,7 @@ void Lexer::skipWhitespaceAndComments() {
 
 Token Lexer::scanString() {
   int startLine = line_;
+  int startCol = column_;
   advance(); // consume opening '"'
   std::string value;
 
@@ -82,6 +86,7 @@ Token Lexer::scanString() {
     if (c == '\\') {
       if (isAtEnd()) {
         throw std::runtime_error("Line " + std::to_string(startLine) +
+                                 ", Col " + std::to_string(startCol) +
                                  ": Arre yaar! String literal adhoora reh gaya "
                                  "(unterminated escape).");
       }
@@ -95,6 +100,9 @@ Token Lexer::scanString() {
         break;
       case 'r':
         value.push_back('\r');
+        break;
+      case '0':
+        value.push_back('\0');
         break;
       case '\\':
         value.push_back('\\');
@@ -113,16 +121,18 @@ Token Lexer::scanString() {
 
   if (isAtEnd()) {
     throw std::runtime_error(
-        "Line " + std::to_string(startLine) +
+        "Line " + std::to_string(startLine) + ", Col " +
+        std::to_string(startCol) +
         ": Arre yaar! String band karna bhool gaye (missing closing '\"').");
   }
 
   advance(); // consume closing '"'
-  return Token{TokenType::STRING_LITERAL, std::move(value), startLine};
+  return Token{TokenType::STRING_LITERAL, std::move(value), startLine, startCol};
 }
 
 Token Lexer::scanNumber() {
   int startLine = line_;
+  int startCol = column_;
   std::string numStr;
   bool hasDot = false;
 
@@ -139,11 +149,29 @@ Token Lexer::scanNumber() {
     }
   }
 
-  return Token{TokenType::NUMBER_LITERAL, std::move(numStr), startLine};
+  // Optional scientific notation: e.g. 1e5, 2.5e-3, 1E+4
+  if (!isAtEnd() && (peek() == 'e' || peek() == 'E')) {
+    char next = peekNext();
+    bool hasSign = (next == '+' || next == '-');
+    size_t expDigitPos = pos_ + (hasSign ? 2 : 1);
+    if (expDigitPos < source_.size() &&
+        std::isdigit(static_cast<unsigned char>(source_[expDigitPos]))) {
+      numStr.push_back(advance()); // 'e' or 'E'
+      if (hasSign) {
+        numStr.push_back(advance()); // '+' or '-'
+      }
+      while (!isAtEnd() && std::isdigit(static_cast<unsigned char>(peek()))) {
+        numStr.push_back(advance());
+      }
+    }
+  }
+
+  return Token{TokenType::NUMBER_LITERAL, std::move(numStr), startLine, startCol};
 }
 
 Token Lexer::scanIdentifierOrKeyword() {
   int startLine = line_;
+  int startCol = column_;
   std::string ident;
 
   while (!isAtEnd()) {
@@ -157,9 +185,9 @@ Token Lexer::scanIdentifierOrKeyword() {
 
   auto it = kKeywords.find(ident);
   if (it != kKeywords.end()) {
-    return Token{it->second, std::move(ident), startLine};
+    return Token{it->second, std::move(ident), startLine, startCol};
   }
-  return Token{TokenType::IDENTIFIER, std::move(ident), startLine};
+  return Token{TokenType::IDENTIFIER, std::move(ident), startLine, startCol};
 }
 
 std::vector<Token> Lexer::tokenize() {
@@ -168,11 +196,12 @@ std::vector<Token> Lexer::tokenize() {
   while (true) {
     skipWhitespaceAndComments();
     if (isAtEnd()) {
-      tokens.push_back(Token{TokenType::END_OF_FILE, "", line_});
+      tokens.push_back(Token{TokenType::END_OF_FILE, "", line_, column_});
       break;
     }
 
     int currentLine = line_;
+    int currentCol = column_;
     char c = peek();
 
     if (c == '"') {
@@ -191,63 +220,64 @@ std::vector<Token> Lexer::tokenize() {
     advance();
     switch (c) {
     case '+':
-      tokens.push_back(Token{TokenType::PLUS, "+", currentLine});
+      tokens.push_back(Token{TokenType::PLUS, "+", currentLine, currentCol});
       break;
     case '-':
-      tokens.push_back(Token{TokenType::MINUS, "-", currentLine});
+      tokens.push_back(Token{TokenType::MINUS, "-", currentLine, currentCol});
       break;
     case '*':
       if (peek() == '*') {
         advance();
-        tokens.push_back(Token{TokenType::STAR_STAR, "**", currentLine});
+        tokens.push_back(Token{TokenType::STAR_STAR, "**", currentLine, currentCol});
       } else {
-        tokens.push_back(Token{TokenType::STAR, "*", currentLine});
+        tokens.push_back(Token{TokenType::STAR, "*", currentLine, currentCol});
       }
       break;
     case '/':
-      tokens.push_back(Token{TokenType::SLASH, "/", currentLine});
+      tokens.push_back(Token{TokenType::SLASH, "/", currentLine, currentCol});
       break;
     case '%':
-      tokens.push_back(Token{TokenType::PERCENT, "%", currentLine});
+      tokens.push_back(Token{TokenType::PERCENT, "%", currentLine, currentCol});
       break;
     case '(':
-      tokens.push_back(Token{TokenType::LPAREN, "(", currentLine});
+      tokens.push_back(Token{TokenType::LPAREN, "(", currentLine, currentCol});
       break;
     case ')':
-      tokens.push_back(Token{TokenType::RPAREN, ")", currentLine});
+      tokens.push_back(Token{TokenType::RPAREN, ")", currentLine, currentCol});
       break;
     case '{':
-      tokens.push_back(Token{TokenType::LBRACE, "{", currentLine});
+      tokens.push_back(Token{TokenType::LBRACE, "{", currentLine, currentCol});
       break;
     case '}':
-      tokens.push_back(Token{TokenType::RBRACE, "}", currentLine});
+      tokens.push_back(Token{TokenType::RBRACE, "}", currentLine, currentCol});
       break;
     case '[':
-      tokens.push_back(Token{TokenType::LBRACKET, "[", currentLine});
+      tokens.push_back(Token{TokenType::LBRACKET, "[", currentLine, currentCol});
       break;
     case ']':
-      tokens.push_back(Token{TokenType::RBRACKET, "]", currentLine});
+      tokens.push_back(Token{TokenType::RBRACKET, "]", currentLine, currentCol});
       break;
     case ',':
-      tokens.push_back(Token{TokenType::COMMA, ",", currentLine});
+      tokens.push_back(Token{TokenType::COMMA, ",", currentLine, currentCol});
       break;
     case ':':
-      tokens.push_back(Token{TokenType::COLON, ":", currentLine});
+      tokens.push_back(Token{TokenType::COLON, ":", currentLine, currentCol});
       break;
     case '=':
       if (peek() == '=') {
         advance();
-        tokens.push_back(Token{TokenType::EQUAL_EQUAL, "==", currentLine});
+        tokens.push_back(Token{TokenType::EQUAL_EQUAL, "==", currentLine, currentCol});
       } else {
-        tokens.push_back(Token{TokenType::EQUAL, "=", currentLine});
+        tokens.push_back(Token{TokenType::EQUAL, "=", currentLine, currentCol});
       }
       break;
     case '!':
       if (peek() == '=') {
         advance();
-        tokens.push_back(Token{TokenType::BANG_EQUAL, "!=", currentLine});
+        tokens.push_back(Token{TokenType::BANG_EQUAL, "!=", currentLine, currentCol});
       } else {
         throw std::runtime_error("Line " + std::to_string(currentLine) +
+                                 ", Col " + std::to_string(currentCol) +
                                  ": Samajh nahi aaya '!' — kya aap 'not' ya "
                                  "'!=' likhna chahte the?");
       }
@@ -255,21 +285,22 @@ std::vector<Token> Lexer::tokenize() {
     case '>':
       if (peek() == '=') {
         advance();
-        tokens.push_back(Token{TokenType::GREATER_EQUAL, ">=", currentLine});
+        tokens.push_back(Token{TokenType::GREATER_EQUAL, ">=", currentLine, currentCol});
       } else {
-        tokens.push_back(Token{TokenType::GREATER, ">", currentLine});
+        tokens.push_back(Token{TokenType::GREATER, ">", currentLine, currentCol});
       }
       break;
     case '<':
       if (peek() == '=') {
         advance();
-        tokens.push_back(Token{TokenType::LESS_EQUAL, "<=", currentLine});
+        tokens.push_back(Token{TokenType::LESS_EQUAL, "<=", currentLine, currentCol});
       } else {
-        tokens.push_back(Token{TokenType::LESS, "<", currentLine});
+        tokens.push_back(Token{TokenType::LESS, "<", currentLine, currentCol});
       }
       break;
     default:
       throw std::runtime_error("Line " + std::to_string(currentLine) +
+                               ", Col " + std::to_string(currentCol) +
                                ": Anjaan character mila: '" +
                                std::string(1, c) + "'");
     }

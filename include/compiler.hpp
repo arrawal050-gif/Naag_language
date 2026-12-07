@@ -18,6 +18,7 @@ private:
   struct LoopContext {
     size_t loopStart;
     std::vector<size_t> breakJumps;
+    size_t tryDepth = 0;
   };
 
   std::vector<Token> tokens_;
@@ -29,6 +30,8 @@ private:
   std::unordered_map<std::string, int> nativeMap_;
   bool inFunction_ = false;
   int forEachCounter_ = 0;
+  size_t tryDepth_ = 0;
+  size_t funcTryBase_ = 0;
 
   bool isAtEnd() const;
   const Token &peek() const;

@@ -1,0 +1,54 @@
+kaam fact(n) {
+    agar n <= 1 {
+        wapas 1
+    }
+    wapas n * fact(n - 1)
+}
+
+shuru {
+    // Precedence & right-associative **
+    dikha(2 + 3 * 4)
+    dikha(2 ** 3 ** 2)
+
+    // Conditionals
+    x = 75
+    agar x >= 90 {
+        dikha("A+")
+    } nahi_to x >= 70 {
+        dikha("B+")
+    } warna {
+        dikha("C")
+    }
+
+    // Nested loops + break/continue
+    total = 0
+    i = 0
+    jab_tak i < 5 {
+        i = i + 1
+        agar i == 2 {
+            agla
+        }
+        agar i == 5 {
+            bas_kar
+        }
+        total = total + i
+    }
+    dikha(total)
+
+    // har_ek & bar_bar
+    arr = [10, 20, 30]
+    sum = 0
+    har_ek v in arr {
+        sum = sum + v
+    }
+    dikha(sum)
+
+    c = 0
+    bar_bar 4 {
+        c = c + 1
+    }
+    dikha(c)
+
+    // Recursion
+    dikha(fact(5))
+} khatam

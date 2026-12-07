@@ -1,4 +1,5 @@
 // Naag Phase 4: Standard Library (math_box, file_box, table, web)
+// Portable across working directories via script_path(...) in file_box
 
 shuru {
     lao "math_box"
@@ -19,21 +20,21 @@ shuru {
 
     // 2. file_box
     dikha("=== file_box ===")
-    log_path = "D:\\Naag_language\\examples\\naag_log.txt"
+    log_path = script_path("naag_log.txt")
     file_likho(log_path, "Naag Phase 4 Log\n")
     file_jodo(log_path, "Status: Sab badhiya hai!\n")
     dikha(file_padho(log_path))
 
     // 3. table (CSV Engine)
     dikha("=== table ===")
-    tbl = csv_kholo("D:\\Naag_language\\examples\\students.csv")
+    tbl = csv_kholo(script_path("students.csv"))
     dikha("Total Students: " + rows_gino(tbl))
     table_dikhao(tbl)
 
     toppers = filter_bada(tbl, "Marks", 80)
     dikha("Toppers (Marks > 80): " + rows_gino(toppers))
     table_dikhao(toppers)
-    csv_save(toppers, "D:\\Naag_language\\examples\\toppers.csv")
+    csv_save(toppers, script_path("toppers.csv"))
 
     // 4. web (Local HTTP Server)
     dikha("=== web ===")

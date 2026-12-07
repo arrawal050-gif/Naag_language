@@ -1,0 +1,32 @@
+shuru {
+    lao "math_box"
+    lao "file_box"
+    lao "table"
+    lao "json_box"
+    lao "text_box"
+
+    nums = [10, 20, 30]
+    dikha(total(nums))
+    dikha(average(nums))
+    dikha(power(2, 5))
+    dikha(root(81))
+
+    file_likho("tests/tmp_io.txt", "alpha\n")
+    file_jodo("tests/tmp_io.txt", "beta")
+    dikha(file_padho("tests/tmp_io.txt"))
+
+    tbl = csv_kholo("examples/students.csv")
+    dikha(rows_gino(tbl))
+    top = filter_bada(tbl, "Marks", 80)
+    csv_save(top, "tests/tmp_top.csv")
+    tbl2 = csv_kholo("tests/tmp_top.csv")
+    dikha(rows_gino(tbl2))
+
+    obj = json_padho("{\"k\": 42, \"arr\": [1, 2]}")
+    dikha(obj["k"])
+    dikha(json_likho(obj))
+
+    parts = tukde("a,b,c", ",")
+    dikha(jod_do(parts, "-"))
+    dikha("stdlib_ok")
+} khatam

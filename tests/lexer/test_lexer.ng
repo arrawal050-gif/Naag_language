@@ -1,0 +1,10 @@
+shuru {
+    // Lexer: escapes, scientific notation, comments, CRLF
+    s = "line1\n\t\"ok\"\\end"
+    dikha(lambai(s) > 10)
+    sci1 = 1e3
+    sci2 = 2.5e-1
+    dikha(sci1 + sci2)
+    // comment with { } and "unterminated
+    dikha("lex_ok")
+} khatam

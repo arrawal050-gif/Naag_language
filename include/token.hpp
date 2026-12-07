@@ -78,6 +78,7 @@ struct Token {
   TokenType type;
   std::string lexeme;
   int line;
+  int column = 1;
 };
 
 class Lexer {
@@ -89,6 +90,7 @@ private:
   std::string source_;
   size_t pos_ = 0;
   int line_ = 1;
+  int column_ = 1;
 
   bool isAtEnd() const;
   char peek() const;

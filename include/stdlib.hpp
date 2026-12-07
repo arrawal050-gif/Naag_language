@@ -16,6 +16,8 @@ using FunctionInvoker = std::function<Value(const std::string& fnName,
 class StdLib {
 public:
     static void setFunctionInvoker(FunctionInvoker invoker);
+    static void setScriptDir(const std::string& dir);
+    static const std::string& getScriptDir();
     static bool isValidModule(const std::string& moduleName);
     static const std::unordered_map<std::string, int>& getModuleFunctions(const std::string& moduleName);
     static int getFunctionArity(const std::string& fnName);
