@@ -1,0 +1,3 @@
+kaam greet_user(name) {
+    wapas "Namaste, " + text(name) + "!"
+}

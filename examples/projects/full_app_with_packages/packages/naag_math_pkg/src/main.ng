@@ -1,0 +1,9 @@
+kaam square_num(n) {
+    wapas n * n
+}
+
+kaam clamp_num(v, lo, hi) {
+    agar v < lo { wapas lo }
+    agar v > hi { wapas hi }
+    wapas v
+}

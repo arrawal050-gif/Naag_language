@@ -11,7 +11,7 @@ namespace naag {
 
 class Compiler {
 public:
-  explicit Compiler(std::vector<Token> tokens);
+  explicit Compiler(std::vector<Token> tokens, std::string sourceDir = "");
   BytecodeChunk compile();
 
 private:
@@ -23,15 +23,21 @@ private:
 
   std::vector<Token> tokens_;
   size_t pos_ = 0;
+  std::string sourceDir_;
   BytecodeChunk chunk_;
   std::vector<Instruction> *currentCode_ = nullptr;
   std::vector<LoopContext> loopStack_;
   std::unordered_map<std::string, uint32_t> functionMap_;
   std::unordered_map<std::string, int> nativeMap_;
+  std::vector<std::string> activeImportStack_;
+  std::unordered_map<std::string, bool> loadedSourceModules_;
   bool inFunction_ = false;
   int forEachCounter_ = 0;
+  int moduleInitCounter_ = 0;
   size_t tryDepth_ = 0;
   size_t funcTryBase_ = 0;
+
+  void compileSourceModule(const std::string &modulePath, int line);
 
   bool isAtEnd() const;
   const Token &peek() const;

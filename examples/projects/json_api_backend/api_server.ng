@@ -1,0 +1,14 @@
+// JSON API Backend Example (requires `nvm` web module)
+kaam handle_health(req) {
+    wapas {"status": "ok", "method": req["method"], "path": req["path"]}
+}
+kaam handle_echo(req) {
+    wapas {"received": req["body"]}
+}
+shuru {
+    lao "web"
+    route_get("/health", "handle_health")
+    route_post("/echo", "handle_echo")
+    dikha("JSON API configured for /health and /echo")
+    site_chalao(8090)
+} khatam

@@ -1,0 +1,10 @@
+{
+  "name": "naag_math_pkg",
+  "version": "1.0.0",
+  "description": "Reusable mathematics helper package for N.A.A.G.",
+  "author": "Anuj Rawal",
+  "license": "MIT",
+  "entry": "src/main.ng",
+  "min_naag_version": "1.0.0",
+  "dependencies": {}
+}

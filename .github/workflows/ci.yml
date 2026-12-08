@@ -2,7 +2,7 @@ name: CI Build & Regression Tests
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'phase-*' ]
   pull_request:
     branches: [ main ]
 
@@ -15,12 +15,12 @@ jobs:
       - name: Build nvm (Release)
         run: |
           mkdir -p bin
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread
       - name: Run Regression Suite
         run: python3 tests/run_tests.py
       - name: Build & Run Sanitizer Build (ASan + UBSan)
         run: |
-          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread
+          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread
           python3 tests/run_tests.py
 
   test-windows:
@@ -42,6 +42,6 @@ jobs:
       - name: Build nvm
         run: |
           mkdir -p bin
-          clang++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm
+          clang++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm
       - name: Run Regression Suite
         run: python3 tests/run_tests.py

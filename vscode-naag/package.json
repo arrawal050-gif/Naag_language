@@ -1,15 +1,22 @@
 {
   "name": "naag-language",
   "displayName": "Naag Language Support",
-  "description": "Syntax highlighting and integrated debugger for the Naag programming language (.ng)",
-  "version": "1.0.0",
+  "description": "Syntax highlighting, snippets, compiler diagnostics, project build/run, and integrated DAP debugger for N.A.A.G. (.ng)",
+  "version": "2.0.0",
   "publisher": "naag-lang",
+  "icon": "icons/naag-icon.svg",
+  "main": "./extension.js",
   "engines": {
     "vscode": "^1.70.0"
   },
+  "activationEvents": [
+    "onLanguage:naag",
+    "workspaceContains:naag.json"
+  ],
   "categories": [
     "Programming Languages",
-    "Debuggers"
+    "Debuggers",
+    "Snippets"
   ],
   "contributes": {
     "languages": [
@@ -22,7 +29,11 @@
         "extensions": [
           ".ng"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/naag-icon.svg",
+          "dark": "./icons/naag-icon.svg"
+        }
       }
     ],
     "grammars": [
@@ -32,6 +43,43 @@
         "path": "./syntaxes/naag.tmLanguage.json"
       }
     ],
+    "snippets": [
+      {
+        "language": "naag",
+        "path": "./snippets/naag.code-snippets"
+      }
+    ],
+    "commands": [
+      {
+        "command": "naag.runFile",
+        "title": "N.A.A.G.: Run Current File"
+      },
+      {
+        "command": "naag.buildProject",
+        "title": "N.A.A.G.: Build Project / Compile .ngc"
+      },
+      {
+        "command": "naag.checkFile",
+        "title": "N.A.A.G.: Check Syntax"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "naag.runFile",
+        "key": "ctrl+f5",
+        "when": "editorLangId == naag"
+      }
+    ],
+    "configuration": {
+      "title": "N.A.A.G.",
+      "properties": {
+        "naag.nvmPath": {
+          "type": "string",
+          "default": "nvm",
+          "description": "Path to the nvm / nvm.exe executable"
+        }
+      }
+    },
     "debuggers": [
       {
         "type": "naag",

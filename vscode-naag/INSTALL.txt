@@ -1,20 +1,22 @@
-Naag Language Support Extension — Installation Guide
-=====================================================
+N.A.A.G. VS Code Extension (v2.0.0) — Installation & Packaging
+==================================================================
 
-1. For VS Code:
-   Copy the entire `vscode-naag` folder into:
-     %USERPROFILE%\.vscode\extensions\naag-language-1.0.0
+1. Direct Local Install (Windows):
+   Copy this folder (`vscode-naag`) into:
+   %USERPROFILE%\.vscode\extensions\naag-lang.naag-language-2.0.0
 
-   PowerShell command:
-     Copy-Item -Recurse -Force "D:\Naag_language\vscode-naag" "$env:USERPROFILE\.vscode\extensions\naag-language-1.0.0"
+2. Direct Local Install (Linux / macOS):
+   cp -r vscode-naag ~/.vscode/extensions/naag-lang.naag-language-2.0.0
 
-2. For Antigravity:
-   Copy the entire `vscode-naag` folder into:
-     %USERPROFILE%\.antigravity\extensions\naag-language-1.0.0
+3. VSIX Packaging (requires Node.js + @vscode/vsce):
+   cd vscode-naag
+   npx @vscode/vsce package
+   code --install-extension naag-language-2.0.0.vsix
 
-   PowerShell command:
-     Copy-Item -Recurse -Force "D:\Naag_language\vscode-naag" "$env:USERPROFILE\.antigravity\extensions\naag-language-1.0.0"
-
-3. Reload the editor:
-   Press Ctrl+Shift+P -> run "Developer: Reload Window".
-   Any `.ng` file will now automatically use Naag syntax highlighting.
+4. Features Included:
+   - .ng syntax highlighting & file icon
+   - Snippets: shuru, agar, agarw, jab_tak, har_ek, kaam, try, lao
+   - Completion provider for N.A.A.G. keywords, stdlib modules, and kaam functions
+   - Live compiler diagnostics via `nvm check`
+   - Run (Ctrl+F5) & Build commands
+   - Integrated DAP debugger (`nvm --dap` via naag-dap.cmd)

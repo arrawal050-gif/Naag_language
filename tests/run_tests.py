@@ -429,6 +429,215 @@ shuru {{
             proc.kill()
 
 
+def test_project_and_package_manager(tmp):
+    print("\n=== 4d. Project CLI, Package Manager & Source Modules (M1-M3) ===")
+    ws = os.path.join(tmp, "m123")
+    os.makedirs(ws, exist_ok=True)
+
+    # 1. Invalid project names rejected
+    bad_init = subprocess.run([NVM, "init", "../evil"], cwd=ws, capture_output=True, timeout=10)
+    check("m1_reject_invalid_project_name", bad_init.returncode != 0, bad_init.stderr.decode("utf-8", "replace"))
+
+    # 2. nvm init creates project structure & runs/builds/checks/cleans
+    ok_init = subprocess.run([NVM, "init", "demo_app"], cwd=ws, capture_output=True, timeout=10)
+    app_dir = os.path.join(ws, "demo_app")
+    check(
+        "m1_init_structure",
+        ok_init.returncode == 0
+        and os.path.exists(os.path.join(app_dir, "naag.json"))
+        and os.path.exists(os.path.join(app_dir, "src", "main.ng"))
+        and os.path.exists(os.path.join(app_dir, "packages")),
+        ok_init.stderr.decode("utf-8", "replace"),
+    )
+
+    r_chk = subprocess.run([NVM, "check"], cwd=app_dir, capture_output=True, timeout=10)
+    r_bld = subprocess.run([NVM, "build"], cwd=app_dir, capture_output=True, timeout=10)
+    r_run = subprocess.run([NVM, "run"], cwd=app_dir, capture_output=True, timeout=10)
+    r_cln = subprocess.run([NVM, "clean"], cwd=app_dir, capture_output=True, timeout=10)
+    check(
+        "m1_project_check_build_run_clean",
+        r_chk.returncode == 0
+        and r_bld.returncode == 0
+        and r_run.returncode == 0
+        and "Namaste from demo_app!" in r_run.stdout.decode("utf-8", "replace")
+        and r_cln.returncode == 0
+        and not os.path.exists(os.path.join(app_dir, "build", "demo_app.ngc")),
+        "project lifecycle failed",
+    )
+
+    # 3. Malformed manifest & unsafe entry point rejected
+    bad_proj = os.path.join(ws, "bad_proj")
+    os.makedirs(bad_proj, exist_ok=True)
+    with open(os.path.join(bad_proj, "naag.json"), "w", encoding="utf-8") as f:
+        f.write("{ bad json")
+    check("m1_reject_malformed_manifest", subprocess.run([NVM, "check"], cwd=bad_proj, capture_output=True, timeout=10).returncode != 0, "")
+    with open(os.path.join(bad_proj, "naag.json"), "w", encoding="utf-8") as f:
+        f.write('{"name":"bad_proj","version":"1.0.0","entry":"../escape.ng"}')
+    check("m1_reject_unsafe_entry", subprocess.run([NVM, "check"], cwd=bad_proj, capture_output=True, timeout=10).returncode != 0, "")
+
+    # 4. Package init, add, install, list, verify, tamper detection, remove
+    pkg_src = os.path.join(ws, "naag_math_lib")
+    r_pi = subprocess.run([NVM, "pkg", "init", "naag_math_lib"], cwd=ws, capture_output=True, timeout=10)
+    with open(os.path.join(pkg_src, "src", "main.ng"), "w", encoding="utf-8") as f:
+        f.write('hidden_var = 999\nkaam add_nums(a, b) {\n wapas a + b\n}\n')
+    r_pa = subprocess.run([NVM, "pkg", "add", pkg_src], cwd=app_dir, capture_output=True, timeout=10)
+    r_pl = subprocess.run([NVM, "pkg", "list"], cwd=app_dir, capture_output=True, timeout=10)
+    r_pv = subprocess.run([NVM, "pkg", "verify"], cwd=app_dir, capture_output=True, timeout=10)
+    check(
+        "m2_pkg_init_add_list_verify",
+        r_pi.returncode == 0
+        and r_pa.returncode == 0
+        and "installed" in r_pl.stdout.decode("utf-8", "replace")
+        and r_pv.returncode == 0
+        and os.path.exists(os.path.join(app_dir, "naag-lock.json")),
+        r_pa.stderr.decode("utf-8", "replace") + r_pv.stderr.decode("utf-8", "replace"),
+    )
+
+    # Tamper installed package -> verify must fail
+    installed_main = os.path.join(app_dir, "packages", "naag_math_lib", "src", "main.ng")
+    orig_content = open(installed_main, "r", encoding="utf-8").read()
+    with open(installed_main, "a", encoding="utf-8") as f:
+        f.write("// tampered\n")
+    r_tamper = subprocess.run([NVM, "pkg", "verify"], cwd=app_dir, capture_output=True, timeout=10)
+    check("m2_pkg_verify_detects_tamper", r_tamper.returncode != 0, "")
+    with open(installed_main, "w", encoding="utf-8") as f:
+        f.write(orig_content)
+
+    # Native module name collision rejected
+    r_col = subprocess.run([NVM, "pkg", "init", "math_box"], cwd=ws, capture_output=True, timeout=10)
+    check("m2_reject_native_collision", r_col.returncode != 0, "")
+
+    # Windows junction / reparse-point inside package rejected
+    if os.name == "nt":
+        junc_pkg = os.path.join(ws, "junc_pkg")
+        subprocess.run([NVM, "pkg", "init", "junc_pkg"], cwd=ws, capture_output=True, timeout=10)
+        outside_dir = os.path.join(ws, "outside_secret")
+        os.makedirs(outside_dir, exist_ok=True)
+        with open(os.path.join(outside_dir, "secret.txt"), "w", encoding="utf-8") as f:
+            f.write("SECRET")
+        junc_link = os.path.join(junc_pkg, "src", "escape_link")
+        mk = subprocess.run(["cmd", "/c", "mklink", "/J", junc_link, outside_dir], capture_output=True)
+        if mk.returncode == 0:
+            r_junc = subprocess.run([NVM, "pkg", "add", junc_pkg], cwd=app_dir, capture_output=True, timeout=10)
+            check(
+                "m2_reject_windows_junction",
+                r_junc.returncode != 0 and not os.path.exists(os.path.join(app_dir, "packages", "junc_pkg", "src", "escape_link", "secret.txt")),
+                r_junc.stderr.decode("utf-8", "replace"),
+            )
+
+    # Circular dependency between packages rejected
+    cyc_a = os.path.join(ws, "cyc_a")
+    cyc_b = os.path.join(ws, "cyc_b")
+    subprocess.run([NVM, "pkg", "init", "cyc_a"], cwd=ws, capture_output=True, timeout=10)
+    subprocess.run([NVM, "pkg", "init", "cyc_b"], cwd=ws, capture_output=True, timeout=10)
+    with open(os.path.join(cyc_a, "naag-package.json"), "w", encoding="utf-8") as f:
+        f.write(f'{{"name":"cyc_a","version":"1.0.0","entry":"src/main.ng","dependencies":{{"cyc_b":"{cyc_b.replace(os.sep, "/")}"}}}}')
+    with open(os.path.join(cyc_b, "naag-package.json"), "w", encoding="utf-8") as f:
+        f.write(f'{{"name":"cyc_b","version":"1.0.0","entry":"src/main.ng","dependencies":{{"cyc_a":"{cyc_a.replace(os.sep, "/")}"}}}}')
+    r_cyc = subprocess.run([NVM, "pkg", "add", cyc_a], cwd=app_dir, capture_output=True, timeout=10)
+    check("m2_reject_circular_pkg_dep", r_cyc.returncode != 0, r_cyc.stderr.decode("utf-8", "replace"))
+
+    # 5. Source module integration (M3): package import, repeated import, scope isolation, circular import
+    with open(os.path.join(app_dir, "src", "main.ng"), "w", encoding="utf-8") as f:
+        f.write(
+            'shuru {\n'
+            '  hidden_var = 1\n'
+            '  lao "naag_math_lib"\n'
+            '  lao "naag_math_lib"\n'
+            '  dikha("pkg_sum:" + text(add_nums(19, 23)))\n'
+            '  dikha("scope_iso:" + text(hidden_var))\n'
+            '} khatam\n'
+        )
+    r_mod = subprocess.run([NVM, "run"], cwd=app_dir, capture_output=True, timeout=10)
+    mod_out = r_mod.stdout.decode("utf-8", "replace")
+    check(
+        "m3_source_module_import_and_isolation",
+        r_mod.returncode == 0 and "pkg_sum:42" in mod_out and "scope_iso:1" in mod_out,
+        f"rc={r_mod.returncode} out={mod_out!r} err={r_mod.stderr.decode('utf-8', 'replace')!r}",
+    )
+
+    # Circular source module import rejected
+    ca = os.path.join(ws, "ca.ng")
+    cb = os.path.join(ws, "cb.ng")
+    with open(ca, "w", encoding="utf-8") as f:
+        f.write('shuru {\n lao "cb.ng"\n} khatam\n')
+    with open(cb, "w", encoding="utf-8") as f:
+        f.write('shuru {\n lao "ca.ng"\n} khatam\n')
+    r_cmod = subprocess.run([NVM, ca], cwd=ws, capture_output=True, timeout=10)
+    check("m3_reject_circular_source_import", r_cmod.returncode != 0 and "Circular" in r_cmod.stderr.decode("utf-8", "replace"), "")
+
+    # Package removal cleans packages/ and lockfile
+    r_pr = subprocess.run([NVM, "pkg", "remove", "naag_math_lib"], cwd=app_dir, capture_output=True, timeout=10)
+    check(
+        "m2_pkg_remove",
+        r_pr.returncode == 0 and not os.path.exists(os.path.join(app_dir, "packages", "naag_math_lib")),
+        r_pr.stderr.decode("utf-8", "replace"),
+    )
+
+
+def test_studio_and_vscode():
+    print("\n=== 4e. Naag Studio 2.0, VS Code Extension & Docs ===")
+    # 1. VS Code extension JSON/grammar/snippets validation
+    import json
+    vs_dir = os.path.join(ROOT, "vscode-naag")
+    for rel in ["package.json", "language-configuration.json", "syntaxes/naag.tmLanguage.json", "snippets/naag.code-snippets"]:
+        with open(os.path.join(vs_dir, rel), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        check(f"vscode_{rel}", isinstance(data, dict), f"invalid {rel}")
+
+    # 2. Naag Studio startup smoke test on Windows
+    if os.name == "nt":
+        studio_exe = os.path.join(ROOT, "bin", "naag_idle.exe")
+        ex1 = os.path.join(ROOT, "examples", "01_basics.ng")
+        if os.path.exists(studio_exe):
+            p = subprocess.Popen([studio_exe, ex1], cwd=ROOT)
+            time.sleep(1.0)
+            alive = p.poll() is None
+            p.terminate()
+            try:
+                p.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                p.kill()
+            check("naag_studio_startup", alive, "naag_idle.exe exited prematurely")
+
+    # 3. Phase 2 example projects
+    for rel in [
+        "examples/projects/student_management/student_mgmt.ng",
+        "examples/projects/file_utility/file_util.ng",
+        "examples/projects/full_app_with_packages/src/main.ng",
+    ]:
+        res = run_cmd([os.path.join(ROOT, rel)], timeout=10)
+        check(f"phase2_example_{os.path.basename(rel)}", res.returncode == 0, res.stderr.decode("utf-8", "replace"))
+
+    # 4. JSON API backend example (/health)
+    api_ng = os.path.join(ROOT, "examples/projects/json_api_backend/api_server.ng")
+    api_proc = subprocess.Popen([NVM, api_ng], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        api_ok = False
+        for _ in range(25):
+            try:
+                with socket.create_connection(("127.0.0.1", 8090), timeout=1.0) as s:
+                    s.sendall(b"GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                    chunks = []
+                    while True:
+                        d = s.recv(4096)
+                        if not d:
+                            break
+                        chunks.append(d)
+                    resp = b"".join(chunks)
+                    api_ok = (b"200 OK" in resp and b'"status": "ok"' in resp)
+                    break
+            except OSError:
+                time.sleep(0.1)
+        check("phase2_example_json_api_backend", api_ok, "GET /health failed")
+    finally:
+        api_proc.terminate()
+        try:
+            api_proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            api_proc.kill()
+
+
 def test_examples():
     print("\n=== 5. Existing Examples ===")
     for ex in ["01_basics.ng", "02_logic_loops.ng", "03_functions_lists.ng", "07_ai_ml_demo.ng", "08_kids_easy_mode.ng", "09_full_power_demo.ng"]:
@@ -457,6 +666,8 @@ def main():
         test_repl_and_debugger()
         test_edge_control_flow_and_paths(tmp)
         test_http_server(tmp)
+        test_project_and_package_manager(tmp)
+        test_studio_and_vscode()
         test_examples()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

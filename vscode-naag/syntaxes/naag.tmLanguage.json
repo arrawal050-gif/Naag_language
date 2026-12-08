@@ -40,7 +40,7 @@
       "patterns": [
         {
           "name": "constant.numeric.naag",
-          "match": "\\b\\d+(?:\\.\\d+)?\\b"
+          "match": "\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b"
         }
       ]
     },
@@ -56,7 +56,7 @@
       "patterns": [
         {
           "name": "constant.language.naag",
-          "match": "\\b(sahi|galat|khali)\\b"
+          "match": "\\b(sahi|galat|khali|math_box|file_box|table|web|game|ml_box|ai_box|json_box|system|text_box|awaz|hardware)\\b"
         }
       ]
     },

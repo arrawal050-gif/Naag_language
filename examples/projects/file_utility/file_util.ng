@@ -1,0 +1,8 @@
+// Portable File Management Utility
+shuru {
+    lao "file_box"
+    p = script_path("note.txt")
+    file_likho(p, "Line 1\n")
+    file_jodo(p, "Line 2\n")
+    dikha(file_padho(p))
+} khatam

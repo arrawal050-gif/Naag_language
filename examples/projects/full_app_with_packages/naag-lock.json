@@ -1,0 +1,17 @@
+{
+  "lockfile_version": 1,
+  "packages": {
+    "naag_math_pkg": {
+      "version": "1.0.0",
+      "source": "..\\naag_math_pkg",
+      "entry": "src/main.ng",
+      "integrity": "fnv1a64:dad0294e94781193"
+    },
+    "naag_str_pkg": {
+      "version": "1.0.0",
+      "source": "..\\naag_str_pkg",
+      "entry": "src/main.ng",
+      "integrity": "fnv1a64:2270d5f8ea8a876b"
+    }
+  }
+}

@@ -12,7 +12,7 @@ if exist "C:\mingw64\x86_64-w64-mingw32\lib\default-manifest.o" (
     set "EXTRA_FLAGS=-B C:/mingw64/x86_64-w64-mingw32/lib/"
 )
 
-g++ -std=c++17 -O2 -Wall -Wextra -static %EXTRA_FLAGS% -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin\nvm.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
+g++ -std=c++17 -O2 -Wall -Wextra -static %EXTRA_FLAGS% -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin\nvm.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
 if %ERRORLEVEL% neq 0 (
     echo Build failed: nvm.exe
     exit /b %ERRORLEVEL%
@@ -25,7 +25,7 @@ if %ERRORLEVEL% neq 0 (
     exit /b %ERRORLEVEL%
 )
 
-g++ -std=c++17 -O2 -Wall -Wextra -static %EXTRA_FLAGS% -mwindows src/naag_idle.cpp bin\naag_idle_res.o -o bin\naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
+g++ -std=c++17 -O2 -Wall -Wextra -static %EXTRA_FLAGS% -Iinclude -mwindows src/naag_idle.cpp bin\naag_idle_res.o -o bin\naag_idle.exe -lcomdlg32 -lgdi32 -luser32 -lshell32
 if %ERRORLEVEL% neq 0 (
     echo Build failed: naag_idle.exe
     exit /b %ERRORLEVEL%

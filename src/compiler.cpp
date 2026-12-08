@@ -1,11 +1,16 @@
 #include "compiler.hpp"
+#include "pkg.hpp"
 #include "stdlib.hpp"
 
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 namespace naag {
 
-Compiler::Compiler(std::vector<Token> tokens) : tokens_(std::move(tokens)) {}
+Compiler::Compiler(std::vector<Token> tokens, std::string sourceDir)
+    : tokens_(std::move(tokens)), sourceDir_(std::move(sourceDir)) {}
 
 bool Compiler::isAtEnd() const { return peek().type == TokenType::END_OF_FILE; }
 
@@ -106,23 +111,155 @@ void Compiler::parseBlock() {
   consume(TokenType::RBRACE, "Block band karne ke liye '}' missing hai.");
 }
 
+void Compiler::compileSourceModule(const std::string &modulePath, int line) {
+  std::error_code ec;
+  std::filesystem::path canon = std::filesystem::weakly_canonical(std::filesystem::path(modulePath), ec);
+  std::string canonStr = ec ? modulePath : canon.string();
+
+  for (const auto &active : activeImportStack_) {
+    if (active == canonStr) {
+      throw std::runtime_error("Line " + std::to_string(line) +
+                               ": Circular module import detected: '" + canonStr + "'.");
+    }
+  }
+  if (loadedSourceModules_.find(canonStr) != loadedSourceModules_.end()) {
+    return; // Already imported; avoid repeated execution
+  }
+
+  std::ifstream in(canonStr, std::ios::binary);
+  if (!in) {
+    throw std::runtime_error("Line " + std::to_string(line) +
+                             ": Module file khul nahi paayi: '" + canonStr + "'.");
+  }
+  std::ostringstream ss;
+  ss << in.rdbuf();
+  std::string modSrc = ss.str();
+
+  Lexer modLexer(modSrc);
+  std::vector<Token> modTokens = modLexer.tokenize();
+
+  // Save compiler state for isolated module compilation
+  auto savedTokens = std::move(tokens_);
+  size_t savedPos = pos_;
+  std::string savedDir = sourceDir_;
+  auto *savedCode = currentCode_;
+  auto savedLoops = std::move(loopStack_);
+  auto savedNativeMap = nativeMap_;
+  bool savedInFn = inFunction_;
+  size_t savedTryDepth = tryDepth_;
+  size_t savedTryBase = funcTryBase_;
+
+  // Compile module top-level code into a local vector so chunk_.functions reallocation
+  // during parseFunctionDecl() never invalidates currentCode_!
+  std::vector<Instruction> initCode;
+
+  tokens_ = std::move(modTokens);
+  pos_ = 0;
+  sourceDir_ = std::filesystem::path(canonStr).parent_path().string();
+  currentCode_ = &initCode;
+  loopStack_.clear();
+  nativeMap_.clear();
+  inFunction_ = false;
+  tryDepth_ = 0;
+  funcTryBase_ = 0;
+
+  loadedSourceModules_[canonStr] = true;
+  activeImportStack_.push_back(canonStr);
+
+  try {
+    while (!isAtEnd()) {
+      if (match(TokenType::KAAM)) {
+        parseFunctionDecl();
+      } else if (match(TokenType::SHURU)) {
+        parseBlock();
+        consume(TokenType::KHATAM, "'shuru { ... }' ke baad 'khatam' likhna zaroori hai.");
+      } else {
+        parseStatement();
+      }
+    }
+    emit(OpCode::OP_PUSH_NULL, 0, line);
+    emit(OpCode::OP_RETURN, 0, line);
+  } catch (...) {
+    activeImportStack_.pop_back();
+    tokens_ = std::move(savedTokens);
+    pos_ = savedPos;
+    sourceDir_ = savedDir;
+    currentCode_ = savedCode;
+    loopStack_ = std::move(savedLoops);
+    nativeMap_ = std::move(savedNativeMap);
+    inFunction_ = savedInFn;
+    tryDepth_ = savedTryDepth;
+    funcTryBase_ = savedTryBase;
+    throw;
+  }
+
+  FunctionInfo initFn;
+  initFn.name = "__mod_init_" + std::to_string(moduleInitCounter_++);
+  initFn.arity = 0;
+  initFn.code = std::move(initCode);
+  uint32_t initIdx = static_cast<uint32_t>(chunk_.functions.size());
+  chunk_.functions.push_back(std::move(initFn));
+
+  activeImportStack_.pop_back();
+  tokens_ = std::move(savedTokens);
+  pos_ = savedPos;
+  sourceDir_ = savedDir;
+  currentCode_ = savedCode;
+  loopStack_ = std::move(savedLoops);
+  nativeMap_ = std::move(savedNativeMap);
+  inFunction_ = savedInFn;
+  tryDepth_ = savedTryDepth;
+  funcTryBase_ = savedTryBase;
+
+  emit(OpCode::OP_CALL, initIdx, line);
+  emit(OpCode::OP_POP, 0, line);
+}
+
 void Compiler::parseImport() {
   int line = previous().line;
   Token modTok =
       consume(TokenType::STRING_LITERAL, "'lao' ke baad module ka naam string "
                                          "mein likho, jaise lao \"math_box\".");
-  if (!StdLib::isValidModule(modTok.lexeme)) {
+  if (StdLib::isValidModule(modTok.lexeme)) {
+    const auto &funcs = StdLib::getModuleFunctions(modTok.lexeme);
+    for (const auto &kv : funcs) {
+      nativeMap_[kv.first] = kv.second;
+    }
+    uint32_t modIdx = chunk_.addConstant(modTok.lexeme);
+    emit(OpCode::OP_IMPORT, modIdx, line);
+    return;
+  }
+
+  // Resolve user source module (.ng file or installed package)
+  std::string baseDir = sourceDir_.empty()
+                            ? std::filesystem::current_path().string()
+                            : sourceDir_;
+  std::string spec = modTok.lexeme;
+  std::filesystem::path relPath(spec);
+  std::string resolvedPath;
+
+  if (spec.size() >= 3 && spec.substr(spec.size() - 3) == ".ng") {
+    std::filesystem::path candidate = relPath.is_absolute() ? relPath : (std::filesystem::path(baseDir) / relPath);
+    if (std::filesystem::exists(candidate)) {
+      resolvedPath = candidate.string();
+    }
+  } else {
+    std::filesystem::path localNg = std::filesystem::path(baseDir) / (spec + ".ng");
+    if (std::filesystem::exists(localNg)) {
+      resolvedPath = localNg.string();
+    } else {
+      resolvedPath = resolveInstalledPackageEntry(baseDir, spec);
+    }
+  }
+
+  if (resolvedPath.empty()) {
     throw std::runtime_error(
-        "Line " + std::to_string(line) + ": Anjaan module '" + modTok.lexeme +
-        "'! Available modules: math_box, file_box, table, web, game, ml_box, "
+        "Line " + std::to_string(line) + ": Anjaan module ya package '" + spec +
+        "'! Native modules: math_box, file_box, table, web, game, ml_box, "
         "ai_box, json_box, system, text_box, awaz, hardware.");
   }
-  const auto &funcs = StdLib::getModuleFunctions(modTok.lexeme);
-  for (const auto &kv : funcs) {
-    nativeMap_[kv.first] = kv.second;
-  }
-  uint32_t modIdx = chunk_.addConstant(modTok.lexeme);
-  emit(OpCode::OP_IMPORT, modIdx, line);
+
+  compileSourceModule(resolvedPath, line);
 }
 
 void Compiler::parseFunctionDecl() {

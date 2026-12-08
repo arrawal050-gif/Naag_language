@@ -36,6 +36,7 @@ if exist "D:\AR_Labs_Site\dist\docs.html" (
     if exist "Doc\docs.css" copy /y "Doc\docs.css" "%STAGE%\Doc\docs.css" >nul
     if exist "Doc\style.css" copy /y "Doc\style.css" "%STAGE%\Doc\style.css" >nul
 )
+if exist "Doc\GUIDE.md" copy /y "Doc\GUIDE.md" "%STAGE%\Doc\GUIDE.md" >nul
 if exist "README.md" copy /y "README.md" "%STAGE%\Doc\README.md" >nul
 
 echo [4/6] Copying C++ headers (include\) and examples...

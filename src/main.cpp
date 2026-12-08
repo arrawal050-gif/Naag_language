@@ -2,6 +2,7 @@
 #include "bytecode.hpp"
 #include "compiler.hpp"
 #include "dap.hpp"
+#include "pkg.hpp"
 #include "serializer.hpp"
 #include "stdlib.hpp"
 #include "token.hpp"
@@ -93,8 +94,15 @@ void printUsage() {
     std::cout << "Naag Programming Language (NVM v1.0)\n"
               << "Usage:\n"
               << "  nvm <file.ng>          Compile and run a .ng source file\n"
-              << "  nvm compile <file.ng>  Compile .ng source to .ngc bytecode\n"
+              << "  nvm init [name]        Initialize a new N.A.A.G. project\n"
+              << "  nvm new <name>         Create a new N.A.A.G. project directory\n"
+              << "  nvm run                Run the current project (via naag.json)\n"
               << "  nvm run <file.ngc>     Execute a compiled .ngc bytecode file\n"
+              << "  nvm build              Build the current project to build/<name>.ngc\n"
+              << "  nvm check [file.ng]    Type/syntax-check project or file without running\n"
+              << "  nvm clean              Remove build/*.ngc artifacts\n"
+              << "  nvm compile <file.ng>  Compile .ng source to .ngc bytecode\n"
+              << "  nvm pkg <subcommand>   Manage packages (init, add, remove, install, list, verify)\n"
               << "  nvm fix <file.ng>      Auto-fix common syntax errors in .ng\n"
               << "  nvm --fix <file.ng>    Auto-fix syntax errors and run immediately\n"
               << "  nvm debug <file.ng>    Launch interactive CLI debugger\n"
@@ -286,7 +294,7 @@ int main(int argc, char* argv[]) {
             try {
                 naag::Lexer lexer(source);
                 auto tokens = lexer.tokenize();
-                naag::Compiler compiler(std::move(tokens));
+                naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
                 naag::BytecodeChunk chunk = compiler.compile();
                 if (arg1 == "--fix") {
                     naag::NVM vm;
@@ -312,7 +320,7 @@ int main(int argc, char* argv[]) {
             try {
                 naag::Lexer lexer(source);
                 auto tokens = lexer.tokenize();
-                naag::Compiler compiler(std::move(tokens));
+                naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
                 naag::BytecodeChunk chunk = compiler.compile();
 
                 std::string outPath = makeNgcPath(srcPath);
@@ -325,7 +333,122 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        if (arg1 == "init" || arg1 == "new") {
+            if (argc == 2 && arg1 == "init") {
+                std::filesystem::path cwd = std::filesystem::current_path();
+                return naag::initProject(cwd.string(), cwd.filename().string());
+            }
+            if (argc != 3) {
+                std::cerr << "Error: 'nvm " << arg1 << " <project_name>' mein project ka naam do.\n";
+                return 1;
+            }
+            return naag::initProject(argv[2], argv[2]);
+        }
+
+        if (arg1 == "build" && argc == 2) {
+            std::filesystem::path cwd = std::filesystem::current_path();
+            naag::ProjectManifest m = naag::loadProjectManifest(cwd.string());
+            std::filesystem::path entryPath = cwd / m.entry;
+            if (!std::filesystem::exists(entryPath)) {
+                throw std::runtime_error("Project entry point nahi mila: " + entryPath.string());
+            }
+            std::string source = readFileText(entryPath.string());
+            try {
+                naag::Lexer lexer(source);
+                auto tokens = lexer.tokenize();
+                naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
+                naag::BytecodeChunk chunk = compiler.compile();
+                std::filesystem::create_directories(cwd / "build");
+                std::filesystem::path outPath = cwd / "build" / (m.name + ".ngc");
+                naag::Serializer::writeToFile(chunk, outPath.string());
+                std::cout << "Build succeeded: " << outPath.string() << "\n";
+                return 0;
+            } catch (const std::exception& ex) {
+                printErrorWithSourcePointer(ex.what(), source, entryPath.string());
+                return 1;
+            }
+        }
+
+        if (arg1 == "check") {
+            std::string targetPath;
+            if (argc == 2) {
+                std::filesystem::path cwd = std::filesystem::current_path();
+                naag::ProjectManifest m = naag::loadProjectManifest(cwd.string());
+                targetPath = (cwd / m.entry).string();
+            } else if (argc == 3) {
+                targetPath = argv[2];
+            } else {
+                std::cerr << "Error: Usage: nvm check [file.ng]\n";
+                return 1;
+            }
+            std::string source = readFileText(targetPath);
+            try {
+                naag::Lexer lexer(source);
+                auto tokens = lexer.tokenize();
+                naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
+                compiler.compile();
+                std::cout << "Check OK: " << targetPath << "\n";
+                return 0;
+            } catch (const std::exception& ex) {
+                printErrorWithSourcePointer(ex.what(), source, targetPath);
+                return 1;
+            }
+        }
+
+        if (arg1 == "clean" && argc == 2) {
+            return naag::cleanProject(std::filesystem::current_path().string());
+        }
+
+        if (arg1 == "pkg") {
+            if (argc < 3) {
+                std::cerr << "Error: Usage: nvm pkg <init|add|remove|install|list|verify> [args]\n";
+                return 1;
+            }
+            std::string sub = argv[2];
+            std::string cwd = std::filesystem::current_path().string();
+            if (sub == "init") {
+                if (argc == 3) {
+                    std::filesystem::path p(cwd);
+                    return naag::pkgInit(cwd, p.filename().string());
+                }
+                return naag::pkgInit(argv[3], argv[3]);
+            }
+            if (sub == "add" && argc >= 4) {
+                bool isDev = (argc >= 5 && std::string(argv[4]) == "--dev");
+                return naag::pkgAdd(cwd, argv[3], isDev);
+            }
+            if (sub == "remove" && argc == 4) return naag::pkgRemove(cwd, argv[3]);
+            if (sub == "install" && argc == 3) return naag::pkgInstall(cwd);
+            if (sub == "list" && argc == 3) return naag::pkgList(cwd);
+            if (sub == "verify" && argc == 3) return naag::pkgVerify(cwd);
+            std::cerr << "Error: Invalid 'nvm pkg' subcommand or arguments.\n";
+            return 1;
+        }
+
         if (arg1 == "run") {
+            if (argc == 2) {
+                std::filesystem::path cwd = std::filesystem::current_path();
+                naag::ProjectManifest m = naag::loadProjectManifest(cwd.string());
+                std::filesystem::path entryPath = cwd / m.entry;
+                if (!std::filesystem::exists(entryPath)) {
+                    throw std::runtime_error("Project entry point nahi mila: " + entryPath.string());
+                }
+                setScriptDirFromPath(entryPath.string());
+                std::string source = readFileText(entryPath.string());
+                naag::BytecodeChunk chunk;
+                try {
+                    naag::Lexer lexer(source);
+                    auto tokens = lexer.tokenize();
+                    naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
+                    chunk = compiler.compile();
+                } catch (const std::exception& ex) {
+                    printErrorWithSourcePointer(ex.what(), source, entryPath.string());
+                    return 1;
+                }
+                naag::NVM vm;
+                vm.execute(chunk);
+                return 0;
+            }
             if (argc != 3) {
                 std::cerr << "Error: 'nvm run <file.ngc>' mein .ngc file ka naam do.\n";
                 return 1;
@@ -346,7 +469,7 @@ int main(int argc, char* argv[]) {
             try {
                 naag::Lexer lexer(source);
                 auto tokens = lexer.tokenize();
-                naag::Compiler compiler(std::move(tokens));
+                naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
                 chunk = compiler.compile();
             } catch (const std::exception& ex) {
                 printErrorWithSourcePointer(ex.what(), source, srcPath);

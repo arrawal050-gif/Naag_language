@@ -1,0 +1,14 @@
+{
+  "name": "full_app_with_packages",
+  "version": "0.1.0",
+  "description": "A N.A.A.G. project",
+  "author": "Developer",
+  "entry": "src/main.ng",
+  "naag_version": ">=1.0.0",
+  "dependencies": {
+    "naag_math_pkg": "..\\naag_math_pkg",
+    "naag_str_pkg": "..\\naag_str_pkg"
+  },
+  "dev_dependencies": {},
+  "metadata": {}
+}

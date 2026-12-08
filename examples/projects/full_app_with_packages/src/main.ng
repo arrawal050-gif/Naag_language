@@ -1,0 +1,7 @@
+shuru {
+    lao "naag_math_pkg"
+    lao "naag_str_pkg"
+    dikha(greet_user("Developer"))
+    dikha("7^2 = " + text(square_num(7)))
+    dikha("clamped(150, 0, 100) = " + text(clamp_num(150, 0, 100)))
+} khatam

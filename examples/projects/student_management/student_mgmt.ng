@@ -1,0 +1,16 @@
+// Student Management System Example
+shuru {
+    students = [
+        {"name": "Aarav", "marks": 92},
+        {"name": "Diya", "marks": 78},
+        {"name": "Kabir", "marks": 88}
+    ]
+    top_count = 0
+    har_ek s in students {
+        agar s["marks"] >= 85 {
+            top_count = top_count + 1
+            dikha("Topper: " + s["name"] + " (" + text(s["marks"]) + ")")
+        }
+    }
+    dikha("Total Toppers: " + text(top_count))
+} khatam

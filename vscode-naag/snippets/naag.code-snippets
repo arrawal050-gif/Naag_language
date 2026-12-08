@@ -1,0 +1,77 @@
+{
+  "Program Block (shuru)": {
+    "prefix": "shuru",
+    "body": [
+      "shuru {",
+      "\t$0",
+      "} khatam"
+    ],
+    "description": "Create a N.A.A.G. shuru/khatam program block"
+  },
+  "Conditional (agar)": {
+    "prefix": "agar",
+    "body": [
+      "agar ${1:condition} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create an agar conditional block"
+  },
+  "If-Else (agar / warna)": {
+    "prefix": "agarw",
+    "body": [
+      "agar ${1:condition} {",
+      "\t$2",
+      "} warna {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create an agar/warna conditional block"
+  },
+  "While Loop (jab_tak)": {
+    "prefix": "jab_tak",
+    "body": [
+      "jab_tak ${1:i < 10} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a jab_tak while loop"
+  },
+  "For-Each Loop (har_ek)": {
+    "prefix": "har_ek",
+    "body": [
+      "har_ek ${1:item} in ${2:items} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Iterate over a list with har_ek"
+  },
+  "Function (kaam)": {
+    "prefix": "kaam",
+    "body": [
+      "kaam ${1:function_name}(${2:parameter}) {",
+      "\tdikha(${2:parameter})",
+      "\twapas ${3:khali}",
+      "}"
+    ],
+    "description": "Define a N.A.A.G. function with kaam and wapas"
+  },
+  "Try / Catch (try / pakdo)": {
+    "prefix": "try",
+    "body": [
+      "try {",
+      "\t$1",
+      "} pakdo ${2:err} {",
+      "\tdikha(\"Error: \" + text(${2:err}))",
+      "}"
+    ],
+    "description": "Handle runtime exceptions with try/pakdo"
+  },
+  "Import Module (lao)": {
+    "prefix": "lao",
+    "body": [
+      "lao \"${1|math_box,file_box,table,web,json_box,system,text_box,ml_box,ai_box|}\""
+    ],
+    "description": "Import a native module or local package with lao"
+  }
+}

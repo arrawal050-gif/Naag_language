@@ -63,7 +63,7 @@ Root: HKA; Subkey: "Software\Classes\Naag.File\shell\runnvm\command"; ValueType:
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}\bin"; Check: NeedsAddPath(ExpandConstant('{app}\bin'))
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$src='{app}\vscode-naag'; $vs=Join-Path $env:USERPROFILE '.vscode\extensions'; New-Item -ItemType Directory -Force -Path $vs | Out-Null; $targets=@($vs); foreach ($d in @('.antigravity\extensions','.antigravity-ide\extensions')) {{ $p=Join-Path $env:USERPROFILE $d; if (Test-Path (Split-Path $p -Parent)) {{ New-Item -ItemType Directory -Force -Path $p | Out-Null; $targets += $p }} }}; foreach ($t in $targets) {{ $dst=Join-Path $t 'naag-language-1.0.0'; if (Test-Path $dst) {{ Remove-Item $dst -Recurse -Force }}; Copy-Item $src $dst -Recurse -Force }}"""; Flags: runhidden
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$src='{app}\vscode-naag'; $vs=Join-Path $env:USERPROFILE '.vscode\extensions'; New-Item -ItemType Directory -Force -Path $vs | Out-Null; $targets=@($vs); foreach ($d in @('.antigravity\extensions','.antigravity-ide\extensions')) {{ $p=Join-Path $env:USERPROFILE $d; if (Test-Path (Split-Path $p -Parent)) {{ New-Item -ItemType Directory -Force -Path $p | Out-Null; $targets += $p }} }}; foreach ($t in $targets) {{ $dst=Join-Path $t 'naag-language-2.0.0'; if (Test-Path $dst) {{ Remove-Item $dst -Recurse -Force }}; Copy-Item $src $dst -Recurse -Force }}"""; Flags: runhidden
 Filename: "{app}\bin\naag_idle.exe"; Description: "Launch Naag Studio now"; Flags: nowait postinstall skipifsilent
 
 [Code]
