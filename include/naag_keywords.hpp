@@ -32,7 +32,7 @@ inline const std::vector<std::string>& constLogicKeywords() {
 inline const std::vector<std::string>& stdlibModules() {
     static const std::vector<std::string> k = {
         "math_box", "file_box", "table", "web", "game", "ml_box",
-        "ai_box", "json_box", "system", "text_box", "awaz", "hardware"
+        "ai_box", "json_box", "system", "text_box", "awaz", "hardware", "ffi_box", "task_box"
     };
     return k;
 }
@@ -63,7 +63,11 @@ inline const std::vector<std::string>& stdlibFunctions() {
         // awaz
         "bolo", "awaz_bajao", "beep",
         // hardware
-        "serial_kholo", "serial_likho", "serial_padho", "serial_band"
+        "serial_kholo", "serial_likho", "serial_padho", "serial_band",
+        // ffi_box
+        "ffi_open", "ffi_bind", "ffi_call", "ffi_close",
+        // task_box
+        "task_spawn", "task_wait", "task_done", "task_cancel"
     };
     return k;
 }

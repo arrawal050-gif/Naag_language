@@ -1,0 +1,25 @@
+kaam add_typed(a: number, b: number) -> number {
+    wapas a + b
+}
+
+kaam greet_opt(name: text?) -> text {
+    agar name == khali {
+        wapas "Namaste!"
+    }
+    wapas "Namaste, " + name
+}
+
+shuru {
+    x: number = 15
+    y: number = 27
+    nums: list<number> = [10, 20, 30]
+    dikha("sum:" + text(add_typed(x, y)))
+    dikha("elem:" + text(nums[1]))
+    dikha(greet_opt(khali))
+    dikha(greet_opt("Anuj"))
+
+    // Untyped dynamic code continues to work identically
+    dyn = 10
+    dyn = "now text"
+    dikha(dyn)
+} khatam

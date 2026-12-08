@@ -12,7 +12,7 @@ if exist "C:\mingw64\x86_64-w64-mingw32\lib\default-manifest.o" (
     set "EXTRA_FLAGS=-B C:/mingw64/x86_64-w64-mingw32/lib/"
 )
 
-g++ -std=c++17 -O2 -Wall -Wextra -static %EXTRA_FLAGS% -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin\nvm.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
+g++ -std=c++17 -O2 -Wall -Wextra -static %EXTRA_FLAGS% -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/platform.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin\nvm.exe -lws2_32 -lgdi32 -luser32 -lwinhttp -lwinmm
 if %ERRORLEVEL% neq 0 (
     echo Build failed: nvm.exe
     exit /b %ERRORLEVEL%

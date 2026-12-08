@@ -17,13 +17,14 @@ passed = 0
 failed = 0
 
 
-def run_cmd(args, input_text=None, timeout=12):
+def run_cmd(args, input_text=None, timeout=12, env=None):
     return subprocess.run(
         [NVM] + args,
         cwd=ROOT,
         input=input_text,
         capture_output=True,
         timeout=timeout,
+        env=env,
     )
 
 
@@ -45,6 +46,11 @@ def test_ng_suites():
         ("vm/test_vm.ng", ["sahi", "99", "Naag:2", "B:3", "caught_in_fn", "inner_ok", "outer_ok"]),
         ("stdlib/test_stdlib.ng", ["60", "20", "32", "9", "alpha\nbeta", "5", "42", "a-b-c", "stdlib_ok"]),
         ("regression/test_regressions.ng", ["early_ret", "clean_outer_catch", "break_try_clean"]),
+        ("portability/test_portability.ng", ["sahi", "1024", "12", "Naag:3", "win|linux|mac", "portability_ok"]),
+        ("types/test_types.ng", ["sum:42", "elem:20", "Namaste!", "Namaste, Anuj", "now text"]),
+        ("concurrency/test_concurrency.ng", ["sq:85", "iso:3:4", "task_err_caught", "task_cancelled_ok", "rep:204"]),
+        ("optimization/test_optimization.ng", ["200", "40"]),
+        ("native_apps/test_native_app_state.ng", ["native_app_state_ok"]),
     ]
     for rel, expected in suites:
         p = os.path.join(ROOT, "tests", rel)
@@ -78,6 +84,12 @@ def test_negative_cases(tmp):
         ("huge_neg_idx", "shuru { a = [1, 2]\n dikha(a[-1e20]) } khatam", 1, "negative"),
         ("huge_pos_idx", "shuru { a = [1, 2]\n dikha(a[1e20]) } khatam", 1, "out of range"),
         ("deep_recursion", "kaam rec(n) {\n wapas rec(n + 1)\n}\nshuru { rec(0) } khatam", 1, "Stack overflow"),
+        ("type_var_mismatch", 'shuru { x: number = "oops" } khatam', 1, "Type error"),
+        ("type_reassign_mismatch", 'shuru { x: number = 5\n x = "bad" } khatam', 1, "Type error"),
+        ("type_arg_mismatch", 'kaam f(a: number) -> number { wapas a }\nshuru { dikha(f("bad")) } khatam', 1, "Type error"),
+        ("type_return_mismatch", 'kaam f() -> number { wapas "nope" }\nshuru { } khatam', 1, "Type error"),
+        ("type_list_elem_mismatch", 'shuru { a: list<number> = [1, "two"] } khatam', 1, "Type error"),
+        ("type_arith_mismatch", 'shuru { x = 10 - "abc" } khatam', 1, "Type error"),
     ]
     for name, src, expected_rc_nonzero, substr in neg_cases:
         fp = os.path.join(tmp, f"{name}.ng")
@@ -638,6 +650,407 @@ def test_studio_and_vscode():
             api_proc.kill()
 
 
+def test_ffi(tmp):
+    print("\n=== 4f. Controlled C ABI FFI (ffi_box) ===")
+    c_src = os.path.join(ROOT, "tests", "ffi", "test_ffi_lib.c")
+    ext = ".dll" if os.name == "nt" else (".dylib" if sys.platform == "darwin" else ".so")
+    lib_out = os.path.join(tmp, "test_ffi_lib" + ext)
+    cc = "gcc" if os.name == "nt" else ("clang" if sys.platform == "darwin" else "gcc")
+    cmd = [cc, "-shared", "-O2"]
+    if os.name != "nt":
+        cmd.append("-fPIC")
+    cmd.extend([c_src, "-o", lib_out])
+    comp = subprocess.run(cmd, capture_output=True, timeout=15)
+    if comp.returncode != 0:
+        check("ffi_build_c_test_lib", False, comp.stderr.decode("utf-8", "replace"))
+        return
+    check("ffi_build_c_test_lib", True)
+
+    lib_esc = lib_out.replace("\\", "/")
+    ng_ok = os.path.join(tmp, "ffi_ok.ng")
+    with open(ng_ok, "w", encoding="utf-8") as f:
+        f.write(
+            f'shuru {{\n'
+            f'  lao "ffi_box"\n'
+            f'  h = ffi_open("{lib_esc}")\n'
+            f'  f_add = ffi_bind(h, "naag_add_i32", "i32:i32,i32")\n'
+            f'  f_mul = ffi_bind(h, "naag_mul_f64", "f64:f64,f64")\n'
+            f'  f_len = ffi_bind(h, "naag_str_len", "i32:str")\n'
+            f'  f_echo = ffi_bind(h, "naag_echo_str", "str:str")\n'
+            f'  f_bool = ffi_bind(h, "naag_invert_bool", "bool:bool")\n'
+            f'  f_set = ffi_bind(h, "naag_set_val", "void:i32")\n'
+            f'  f_get = ffi_bind(h, "naag_get_val", "i32:void")\n'
+            f'  dikha("add:" + text(ffi_call(f_add, [19, 23])))\n'
+            f'  dikha("mul:" + text(ffi_call(f_mul, [2.5, 4.0])))\n'
+            f'  dikha("len:" + text(ffi_call(f_len, ["NaagFFI"])))\n'
+            f'  dikha("echo:" + ffi_call(f_echo, ["Namaste"]))\n'
+            f'  dikha("bool:" + text(ffi_call(f_bool, [sahi])))\n'
+            f'  ffi_call(f_set, [77])\n'
+            f'  dikha("void_get:" + text(ffi_call(f_get, [])))\n'
+            f'  ffi_close(h)\n'
+            f'}} khatam\n'
+        )
+    r_ok = run_cmd([ng_ok])
+    out = r_ok.stdout.decode("utf-8", "replace")
+    check(
+        "ffi_c_abi_calls",
+        r_ok.returncode == 0
+        and "add:42" in out
+        and "mul:10" in out
+        and "len:7" in out
+        and "echo:Namaste" in out
+        and "bool:galat" in out
+        and "void_get:77" in out,
+        f"rc={r_ok.returncode} out={out!r} err={r_ok.stderr.decode('utf-8','replace')!r}",
+    )
+
+    # Negative FFI safety checks: missing lib, invalid symbol, bad arg type, closed handle reuse
+    neg_ffi = [
+        ("ffi_missing_lib", 'shuru {\n lao "ffi_box"\n ffi_open("no_such_lib_12345.dll")\n} khatam'),
+        ("ffi_bad_sym", f'shuru {{\n lao "ffi_box"\n h = ffi_open("{lib_esc}")\n ffi_bind(h, "bad sym!", "i32:void")\n}} khatam'),
+        ("ffi_bad_arg_type", f'shuru {{\n lao "ffi_box"\n h = ffi_open("{lib_esc}")\n f = ffi_bind(h, "naag_add_i32", "i32:i32,i32")\n ffi_call(f, ["str", 2])\n}} khatam'),
+        ("ffi_closed_reuse", f'shuru {{\n lao "ffi_box"\n h = ffi_open("{lib_esc}")\n f = ffi_bind(h, "naag_get_val", "i32:void")\n ffi_close(h)\n ffi_call(f, [])\n}} khatam'),
+    ]
+    for name, src in neg_ffi:
+        p = os.path.join(tmp, f"{name}.ng")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(src)
+        r = run_cmd([p])
+        check(name, r.returncode != 0, "")
+
+    # Extended FFI safety checks: NAAG_FFI_ALLOWED_DIR, traversal, double-close, arg count, i32 overflow, bad sig
+    allowed_sub = os.path.join(tmp, "ffi_sandbox")
+    os.makedirs(allowed_sub, exist_ok=True)
+    env_ok = os.environ.copy()
+    env_ok["NAAG_FFI_ALLOWED_DIR"] = tmp
+    env_sub = os.environ.copy()
+    env_sub["NAAG_FFI_ALLOWED_DIR"] = allowed_sub
+
+    r_allow_ok = run_cmd([ng_ok], env=env_ok)
+    check("ffi_allowed_dir_ok", r_allow_ok.returncode == 0 and "add:42" in r_allow_ok.stdout.decode("utf-8", "replace"), "")
+
+    r_outside = run_cmd([ng_ok], env=env_sub)
+    check("ffi_outside_dir_rejected", r_outside.returncode != 0, "")
+
+    trav_path = os.path.join(allowed_sub, "..", "test_ffi_lib" + ext).replace("\\", "/")
+    p_trav = os.path.join(tmp, "ffi_trav.ng")
+    with open(p_trav, "w", encoding="utf-8") as f:
+        f.write(f'shuru {{\n lao "ffi_box"\n ffi_open("{trav_path}")\n}} khatam\n')
+    r_trav = run_cmd([p_trav], env=env_sub)
+    check("ffi_traversal_rejected", r_trav.returncode != 0, "")
+
+    more_neg_ffi = [
+        ("ffi_double_close", f'shuru {{\n lao "ffi_box"\n h = ffi_open("{lib_esc}")\n ffi_close(h)\n ffi_close(h)\n}} khatam'),
+        ("ffi_arg_mismatch", f'shuru {{\n lao "ffi_box"\n h = ffi_open("{lib_esc}")\n f = ffi_bind(h, "naag_add_i32", "i32:i32,i32")\n ffi_call(f, [1])\n}} khatam'),
+        ("ffi_i32_overflow", f'shuru {{\n lao "ffi_box"\n h = ffi_open("{lib_esc}")\n f = ffi_bind(h, "naag_add_i32", "i32:i32,i32")\n ffi_call(f, [1e20, 1])\n}} khatam'),
+        ("ffi_bad_sig", f'shuru {{\n lao "ffi_box"\n h = ffi_open("{lib_esc}")\n ffi_bind(h, "naag_add_i32", "ptr:i32")\n}} khatam'),
+    ]
+    for name, src in more_neg_ffi:
+        p = os.path.join(tmp, f"{name}.ng")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(src)
+        r = run_cmd([p])
+        check(name, r.returncode != 0, "")
+
+
+def test_phase3_audit_regressions(tmp):
+    print("\n=== 4b. Phase 3.7 Audit Regressions ===")
+    # 1. Golden hand-crafted little-endian .ngc v1
+    golden_ngc = os.path.join(tmp, "golden_le.ngc")
+    payload = (
+        b"NAAG\x01"
+        + struct.pack("<IBd", 1, 1, 42.5)   # 1 const: NUMBER 42.5 (IEEE-754 LE)
+        + struct.pack("<I", 3)              # 3 instructions
+        + struct.pack("<BIi", 0x01, 0, 1)   # OP_PUSH_CONST 0 (line 1)
+        + struct.pack("<BIi", 0x16, 0, 1)   # OP_PRINT (line 1)
+        + struct.pack("<BIi", 0xFF, 0, 1)   # OP_HALT (line 1)
+        + struct.pack("<I", 0)              # 0 functions
+    )
+    with open(golden_ngc, "wb") as f:
+        f.write(payload)
+    r_gold = run_cmd(["run", golden_ngc])
+    check("golden_le_v1_ngc", r_gold.returncode == 0 and "42.5" in r_gold.stdout.decode("utf-8", "replace"), r_gold.stderr.decode("utf-8", "replace"))
+
+    # 2. Compiler emits NAAG\x01 + LE IEEE-754 float
+    le_ng = os.path.join(tmp, "le_emit.ng")
+    le_ngc = os.path.join(tmp, "le_emit.ngc")
+    with open(le_ng, "w", encoding="utf-8") as f:
+        f.write("shuru {\n dikha(3.5)\n} khatam\n")
+    r_cmp = run_cmd(["compile", le_ng])
+    raw_ngc = open(le_ngc, "rb").read() if os.path.exists(le_ngc) else b""
+    check("compiler_emits_le_ieee754", r_cmp.returncode == 0 and raw_ngc.startswith(b"NAAG\x01") and struct.pack("<d", 3.5) in raw_ngc, "")
+
+    # 3. nvm check does not execute side effects and rejects nested generic syntax
+    sentinel = os.path.join(tmp, "should_not_exist.txt").replace("\\", "/")
+    chk_ng = os.path.join(tmp, "chk_noexec.ng")
+    with open(chk_ng, "w", encoding="utf-8") as f:
+        f.write(f'shuru {{\n lao "file_box"\n file_likho("{sentinel}", "EXEC")\n x: number = 10\n}} khatam\n')
+    r_chk = run_cmd(["check", chk_ng])
+    check("check_does_not_execute", r_chk.returncode == 0 and not os.path.exists(sentinel), r_chk.stderr.decode("utf-8", "replace"))
+
+    bad_gen = os.path.join(tmp, "bad_gen.ng")
+    with open(bad_gen, "w", encoding="utf-8") as f:
+        f.write("shuru {\n x: list<list<number>> = []\n} khatam\n")
+    r_gen = run_cmd(["check", bad_gen])
+    check("check_rejects_nested_generic", r_gen.returncode != 0, "")
+
+    # 4. Concurrency 50-task stress check
+    conc_ng = os.path.join(tmp, "conc50.ng")
+    with open(conc_ng, "w", encoding="utf-8") as f:
+        f.write(
+            'kaam worker(n) { wapas n }\n'
+            'shuru {\n'
+            ' lao "task_box"\n'
+            ' sum = 0\n'
+            ' i = 0\n'
+            ' jab_tak i < 50 {\n'
+            '  t = task_spawn("worker", [i])\n'
+            '  sum = sum + task_wait(t)\n'
+            '  i = i + 1\n'
+            ' }\n'
+            ' dikha("conc50:" + text(sum))\n'
+            '} khatam\n'
+        )
+    r_conc = run_cmd([conc_ng], timeout=20)
+    check("concurrency_50_tasks", r_conc.returncode == 0 and "conc50:1225" in r_conc.stdout.decode("utf-8", "replace"), r_conc.stderr.decode("utf-8", "replace"))
+
+    # 5. Optimizer preserves try/pakdo div-by-zero and branch semantics
+    opt_ng = os.path.join(tmp, "opt_safe.ng")
+    with open(opt_ng, "w", encoding="utf-8") as f:
+        f.write(
+            'shuru {\n'
+            ' try { x = 10 / 0\n dikha("NO") } pakdo e { dikha("DIV0_CAUGHT") }\n'
+            ' flag = galat\n'
+            ' agar flag { dikha("BR_BAD") } warna { z = 10 * 2 - 5\n dikha("BR_OK:" + text(z)) }\n'
+            '} khatam\n'
+        )
+    r_opt = run_cmd([opt_ng])
+    opt_out = r_opt.stdout.decode("utf-8", "replace")
+    check("optimizer_preserves_try_and_branches", r_opt.returncode == 0 and "DIV0_CAUGHT" in opt_out and "BR_OK:15" in opt_out and "NO" not in opt_out and "BR_BAD" not in opt_out, r_opt.stderr.decode("utf-8", "replace"))
+
+
+    # 5. VM --profile flag
+    prof_res = run_cmd(["--profile", os.path.join(ROOT, "tests/optimization/test_optimization.ng")], timeout=10)
+    prof_out = prof_res.stdout.decode("utf-8", "replace")
+    check("vm_profiler_output", prof_res.returncode == 0 and "[NVM Profile] instructions=" in prof_out and "add_folded: 1 call(s)" in prof_out, prof_out)
+
+
+def test_phase4_registry(tmp):
+    print("\n=== 4g. Phase 4.1 Package Registry & Crypto Integrity ===")
+    import http.server
+    import json as _json
+    import threading
+    import zipfile
+
+    reg_dir = os.path.join(ROOT, "registry")
+    if reg_dir not in sys.path:
+        sys.path.insert(0, reg_dir)
+    import crypto_helper
+    import naag_registry
+
+    data_dir = os.path.join(tmp, "reg_data")
+    key_dir = os.path.join(tmp, "keys")
+    home_dir = os.path.join(tmp, "home_naag")
+    os.makedirs(home_dir, exist_ok=True)
+
+    kinfo = crypto_helper.keygen("arlabs", key_dir)
+    pub_pem = open(kinfo["public_key"], "r", encoding="utf-8").read()
+    store = naag_registry.RegistryStore(data_dir, rate_limit_per_min=500)
+    store.register_user_and_key("arlabs", "secret-pass-42", kinfo["key_id"], pub_pem)
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), naag_registry.make_handler(store))
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+
+    try:
+        reg_url = f"http://127.0.0.1:{port}"
+        env = os.environ.copy()
+        env["NAAG_REGISTRY_URL"] = reg_url
+        env["NAAG_HOME"] = home_dir
+        env["NAAG_PUBLISHER_KEY"] = kinfo["private_key"]
+        env["NAAG_PUBLISHER"] = "arlabs"
+        env["NAAG_KEY_ID"] = kinfo["key_id"]
+
+        # 1. Login
+        r_login = subprocess.run([NVM, "pkg", "login", "--user", "arlabs", "--password", "secret-pass-42"], cwd=tmp, env=env, capture_output=True, timeout=15)
+        check("reg_login", r_login.returncode == 0 and b"Logged in" in r_login.stdout, r_login.stderr.decode("utf-8", "replace"))
+
+        # 2. Build scoped package @arlabs/math_utils with an ignored .env secret
+        pkg_src = os.path.join(tmp, "pub_pkg")
+        os.makedirs(os.path.join(pkg_src, "src"), exist_ok=True)
+        open(os.path.join(pkg_src, ".env"), "w").write("SECRET=DO_NOT_PACK\n")
+        open(os.path.join(pkg_src, "naag-package.json"), "w", encoding="utf-8").write(_json.dumps({
+            "name": "@arlabs/math_utils",
+            "version": "1.2.0",
+            "description": "Scoped Hinglish math helpers",
+            "author": "arlabs",
+            "entry": "src/main.ng"
+        }))
+        open(os.path.join(pkg_src, "src", "main.ng"), "w", encoding="utf-8").write(
+            "kaam double_it(x) {\n wapas x * 2\n}\n"
+        )
+        r_pub = subprocess.run([NVM, "pkg", "publish"], cwd=pkg_src, env=env, capture_output=True, timeout=15)
+        check("reg_publish_signed_scoped", r_pub.returncode == 0 and b"Published @arlabs/math_utils@1.2.0" in r_pub.stdout, r_pub.stderr.decode("utf-8", "replace"))
+
+        # Verify .env was excluded from packed archive
+        blob_zip = store.safe_blob_dir("@arlabs/math_utils", "1.2.0") + "/package.ngpkg"
+        with zipfile.ZipFile(blob_zip, "r") as zf:
+            check("reg_archive_excludes_secrets", ".env" not in zf.namelist() and "src/main.ng" in zf.namelist(), str(zf.namelist()))
+
+        # 3. Search & Info
+        r_sr = subprocess.run([NVM, "pkg", "search", "math_utils"], cwd=tmp, env=env, capture_output=True, timeout=15)
+        check("reg_search", r_sr.returncode == 0 and b"@arlabs/math_utils" in r_sr.stdout, "")
+        r_in = subprocess.run([NVM, "pkg", "info", "@arlabs/math_utils"], cwd=tmp, env=env, capture_output=True, timeout=15)
+        check("reg_info", r_in.returncode == 0 and b"1.2.0" in r_in.stdout, "")
+
+        # 4. Install into fresh project, verify lockfile v2 + import
+        cons_proj = os.path.join(tmp, "consumer_app")
+        os.makedirs(cons_proj, exist_ok=True)
+        subprocess.run([NVM, "init", "consumer_app"], cwd=tmp, capture_output=True, check=True)
+        r_inst = subprocess.run([NVM, "pkg", "install", "@arlabs/math_utils@1.2.0"], cwd=cons_proj, env=env, capture_output=True, timeout=15)
+        check("reg_install_verified", r_inst.returncode == 0 and b"verified SHA-256 + Ed25519" in r_inst.stdout, r_inst.stderr.decode("utf-8", "replace"))
+
+        r_ver = subprocess.run([NVM, "pkg", "verify"], cwd=cons_proj, env=env, capture_output=True, timeout=15)
+        check("reg_verify_v2_lockfile", r_ver.returncode == 0 and b"Verified 1" in r_ver.stdout, r_ver.stderr.decode("utf-8", "replace"))
+
+        open(os.path.join(cons_proj, "src", "main.ng"), "w", encoding="utf-8").write(
+            'shuru {\n lao "@arlabs/math_utils"\n dikha("dbl:" + text(double_it(21)))\n} khatam\n'
+        )
+        r_run = subprocess.run([NVM, os.path.join(cons_proj, "src", "main.ng")], cwd=cons_proj, capture_output=True, timeout=15)
+        check("reg_use_scoped_pkg", r_run.returncode == 0 and b"dbl:42" in r_run.stdout, r_run.stderr.decode("utf-8", "replace"))
+
+        # 5. Tampered archive & traversal & revoked key rejection
+        tamper_zip = os.path.join(tmp, "tamper.ngpkg")
+        shutil.copy2(blob_zip, tamper_zip)
+        with zipfile.ZipFile(tamper_zip, "a") as zf:
+            zf.writestr("evil.txt", "tampered")
+        sig_file = store.safe_blob_dir("@arlabs/math_utils", "1.2.0") + "/package.sig.json"
+        tamper_rejected = False
+        try:
+            crypto_helper.verify_archive(tamper_zip, sig_file, store.keyring_path)
+        except Exception:
+            tamper_rejected = True
+        check("reg_reject_tampered_archive", tamper_rejected, "")
+
+        trav_zip = os.path.join(tmp, "trav.ngpkg")
+        with zipfile.ZipFile(trav_zip, "w") as zf:
+            zf.writestr("../escape.txt", "boom")
+        trav_rejected = False
+        try:
+            crypto_helper.unpack_package(trav_zip, os.path.join(tmp, "trav_out"))
+        except Exception:
+            trav_rejected = True
+        check("reg_reject_path_traversal_archive", trav_rejected, "")
+
+        store.revoke_key(kinfo["key_id"])
+        revoked_rejected = False
+        try:
+            crypto_helper.verify_archive(blob_zip, sig_file, store.keyring_path)
+        except Exception as e:
+            revoked_rejected = "REVOKED" in str(e)
+        check("reg_reject_revoked_key", revoked_rejected, "")
+
+        # 6. Logout
+        r_lo = subprocess.run([NVM, "pkg", "logout"], cwd=tmp, env=env, capture_output=True, timeout=15)
+        check("reg_logout", r_lo.returncode == 0 and b"Logged out" in r_lo.stdout, "")
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_phase4_website_and_playground():
+    print("\n=== 4h. Phase 4.2 & 4.3 Website & Playground Sandbox ===")
+    import re
+    pg_dir = os.path.join(ROOT, "playground")
+    if pg_dir not in sys.path:
+        sys.path.insert(0, pg_dir)
+    import sandbox_server as pg
+
+    html = open(os.path.join(ROOT, "website", "index.html"), "r", encoding="utf-8").read()
+    links = re.findall(r'href="([^"]+)"', html)
+    bad_links = [
+        l for l in links
+        if not l.startswith("#") and not l.startswith("http")
+        and not os.path.exists(os.path.normpath(os.path.join(ROOT, "website", l)))
+    ]
+    check("website_no_broken_local_links", len(bad_links) == 0, str(bad_links))
+    check("website_has_accessibility_skip_and_dark", 'href="#main-content"' in html and 'color-scheme' in html, "")
+
+    r_ok = pg.run_sandboxed('shuru {\n dikha(10 + 32)\n} khatam\n')
+    check("playground_valid_run", r_ok["ok"] and "42" in r_ok["stdout"], str(r_ok))
+
+    r_chk = pg.run_sandboxed('shuru {\n x: number = 7\n} khatam\n', mode="compile")
+    check("playground_compile_check", r_chk["ok"], str(r_chk))
+
+    r_syn = pg.run_sandboxed('shuru {')
+    check("playground_syntax_error", not r_syn["ok"], str(r_syn))
+
+    r_ffi = pg.run_sandboxed('shuru {\n lao "ffi_box"\n} khatam\n')
+    check("playground_blocks_ffi", not r_ffi["ok"] and "blocked" in r_ffi["error"].lower(), str(r_ffi))
+
+    r_fs = pg.run_sandboxed('shuru {\n lao "file_box"\n} khatam\n')
+    check("playground_blocks_filesystem", not r_fs["ok"] and "blocked" in r_fs["error"].lower(), str(r_fs))
+
+    r_net = pg.run_sandboxed('shuru {\n lao "web"\n} khatam\n')
+    check("playground_blocks_network", not r_net["ok"] and "blocked" in r_net["error"].lower(), str(r_net))
+
+    r_to = pg.run_sandboxed('shuru {\n jab_tak sahi {\n x = 1\n }\n} khatam\n')
+    check("playground_enforces_timeout", not r_to["ok"] and "timeout" in r_to["stderr"].lower(), str(r_to))
+
+
+def test_phase4_distribution_and_community(tmp):
+    print("\n=== 4i. Phase 4.4-4.6 Distribution & Community Infrastructure ===")
+    import hashlib
+    import zipfile
+
+    required_docs = [
+        "Doc/LANGUAGE_SPEC.md", "Doc/VERSIONING.md", "Doc/RELEASE_POLICY.md",
+        "Doc/SECURITY.md", "Doc/CONTRIBUTING.md", "Doc/CODE_OF_CONDUCT.md",
+        "Doc/RFC_PROCESS.md", "Doc/SUPPORT_POLICY.md", "Doc/REGISTRY_PROTOCOL.md",
+        "Doc/ROADMAP.md", "Doc/TUTORIALS.md",
+        ".github/ISSUE_TEMPLATE/bug_report.md",
+        ".github/ISSUE_TEMPLATE/feature_request.md",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        ".github/RFC_TEMPLATE.md",
+    ]
+    missing = [p for p in required_docs if not os.path.isfile(os.path.join(ROOT, p))]
+    check("community_and_governance_files_exist", len(missing) == 0, str(missing))
+
+    sums_path = os.path.join(ROOT, "release", "SHA256SUMS.txt")
+    check("release_sha256sums_exists", os.path.isfile(sums_path), "")
+    if os.path.isfile(sums_path):
+        all_ok = True
+        for line in open(sums_path, "r", encoding="utf-8"):
+            parts = line.strip().split()
+            if len(parts) == 2:
+                expected, fname = parts
+                fpath = os.path.join(ROOT, "release", fname)
+                if not os.path.isfile(fpath) or hashlib.sha256(open(fpath, "rb").read()).hexdigest() != expected:
+                    all_ok = False
+        check("release_sha256sums_verified", all_ok, "")
+
+    if os.name == "nt":
+        zip_path = os.path.join(ROOT, "release", "naag-1.0.0-rc.1-win64-portable.zip")
+        check("portable_zip_exists", os.path.isfile(zip_path), "")
+        if os.path.isfile(zip_path):
+            clean_dir = os.path.join(tmp, "clean_install")
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                zf.extractall(clean_dir)
+            clean_nvm = os.path.join(clean_dir, "bin", "nvm.exe")
+            r_ver = subprocess.run([clean_nvm, "--version"], cwd=clean_dir, capture_output=True, timeout=10)
+            check("clean_install_version", r_ver.returncode == 0 and b"Naag" in r_ver.stdout, "")
+
+            work_dir = os.path.join(tmp, "clean_user_work")
+            os.makedirs(work_dir, exist_ok=True)
+            r_init = subprocess.run([clean_nvm, "init", "hello_clean"], cwd=work_dir, capture_output=True, timeout=10)
+            proj = os.path.join(work_dir, "hello_clean")
+            r_run = subprocess.run([clean_nvm, os.path.join(proj, "src", "main.ng")], cwd=proj, capture_output=True, timeout=10)
+            check("clean_install_init_and_run", r_init.returncode == 0 and r_run.returncode == 0, r_run.stderr.decode("utf-8", "replace"))
+            shutil.rmtree(clean_dir, ignore_errors=True)
+            check("clean_uninstall_ok", not os.path.exists(clean_dir), "")
+
+
 def test_examples():
     print("\n=== 5. Existing Examples ===")
     for ex in ["01_basics.ng", "02_logic_loops.ng", "03_functions_lists.ng", "07_ai_ml_demo.ng", "08_kids_easy_mode.ng", "09_full_power_demo.ng"]:
@@ -668,10 +1081,15 @@ def main():
         test_http_server(tmp)
         test_project_and_package_manager(tmp)
         test_studio_and_vscode()
+        test_ffi(tmp)
+        test_phase3_audit_regressions(tmp)
+        test_phase4_registry(tmp)
+        test_phase4_website_and_playground()
+        test_phase4_distribution_and_community(tmp)
         test_examples()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-        for tmp_file in ["tests/tmp_io.txt", "tests/tmp_top.csv"]:
+        for tmp_file in ["tests/tmp_io.txt", "tests/tmp_top.csv", "examples/projects/file_utility/note.txt"]:
             fp = os.path.join(ROOT, tmp_file)
             if os.path.exists(fp):
                 os.remove(fp)

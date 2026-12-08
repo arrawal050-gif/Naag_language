@@ -1,0 +1,9 @@
+shuru {
+    i = 0
+    acc = 0
+    jab_tak i < 50000 {
+        acc = acc + (10 * 20 - 50) + i
+        i = i + 1
+    }
+    dikha(acc)
+} khatam

@@ -58,6 +58,15 @@ int pkgInstall(const std::string& projectDir);
 int pkgList(const std::string& projectDir);
 int pkgVerify(const std::string& projectDir);
 
+// Phase 4.1: Public / Local Registry commands
+int pkgSearch(const std::string& query);
+int pkgInfo(const std::string& name);
+int pkgInstallRemote(const std::string& projectDir, const std::string& spec);
+int pkgPublish(const std::string& projectDir, const std::vector<std::string>& extraArgs);
+int pkgOwner(const std::vector<std::string>& args);
+int pkgLogin(const std::vector<std::string>& args);
+int pkgLogout();
+
 // Resolve an installed package's entry .ng file path (empty string if not found)
 std::string resolveInstalledPackageEntry(const std::string& startDir, const std::string& pkgName);
 

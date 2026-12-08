@@ -1,4 +1,5 @@
 #include "stdlib.hpp"
+#include "platform.hpp"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -21,17 +22,22 @@
 #endif
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
+#include <mutex>
 #include <random>
 #include <sstream>
 #include <stdexcept>
+#include <thread>
 
 namespace naag {
 
@@ -974,8 +980,176 @@ getModules() {
                    {{"serial_kholo", 2},
                     {"serial_likho", 2},
                     {"serial_padho", 1},
-                    {"serial_band", 1}}}};
+                    {"serial_band", 1}}},
+                  {"ffi_box",
+                   {{"ffi_open", 1},
+                    {"ffi_bind", 3},
+                    {"ffi_call", 2},
+                    {"ffi_close", 1}}},
+                  {"task_box",
+                   {{"task_spawn", 2},
+                    {"task_wait", 1},
+                    {"task_done", 1},
+                    {"task_cancel", 1}}}};
   return kModules;
+}
+
+struct FfiLibEntry {
+  platform::LibHandle handle = nullptr;
+  bool open = false;
+};
+struct FfiFuncEntry {
+  int libId = -1;
+  void *sym = nullptr;
+  std::string sig;
+  std::string retType;
+  std::vector<std::string> argTypes;
+};
+struct FfiStore {
+  std::vector<FfiLibEntry> libs;
+  std::vector<FfiFuncEntry> funcs;
+};
+FfiStore &getFfiStore() {
+  static FfiStore s;
+  return s;
+}
+
+bool isValidCSymbol(const std::string &sym) {
+  if (sym.empty() || sym.size() > 128) return false;
+  if (!std::isalpha(static_cast<unsigned char>(sym[0])) && sym[0] != '_') return false;
+  for (unsigned char c : sym) {
+    if (!std::isalnum(c) && c != '_') return false;
+  }
+  return true;
+}
+
+bool isAllowedFfiType(const std::string &t, bool allowVoid) {
+  if (t == "void") return allowVoid;
+  return t == "i32" || t == "i64" || t == "u32" || t == "f64" || t == "bool" || t == "str";
+}
+
+void parseFfiSignature(const std::string &sig, std::string &retOut, std::vector<std::string> &argsOut, int line) {
+  size_t colon = sig.find(':');
+  if (colon == std::string::npos) {
+    stdlibError(line, "Invalid FFI signature '" + sig + "' (expected 'ret:arg1,arg2' or 'ret:void').");
+  }
+  retOut = sig.substr(0, colon);
+  if (!isAllowedFfiType(retOut, true)) {
+    stdlibError(line, "Unsupported FFI return type '" + retOut + "'.");
+  }
+  std::string rest = sig.substr(colon + 1);
+  argsOut.clear();
+  if (rest.empty() || rest == "void") return;
+  std::istringstream iss(rest);
+  std::string part;
+  while (std::getline(iss, part, ',')) {
+    if (!isAllowedFfiType(part, false)) {
+      stdlibError(line, "Unsupported FFI argument type '" + part + "'.");
+    }
+    argsOut.push_back(part);
+  }
+}
+
+int32_t toI32(const Value &v, int line) {
+  double d = expectNumber(v, line, "ffi_call(i32)");
+  if (!std::isfinite(d) || d < -2147483648.0 || d > 2147483647.0) {
+    stdlibError(line, "FFI i32 range overflow.");
+  }
+  return static_cast<int32_t>(d);
+}
+int64_t toI64(const Value &v, int line) {
+  double d = expectNumber(v, line, "ffi_call(i64)");
+  if (!std::isfinite(d) || d < -9007199254740991.0 || d > 9007199254740991.0) {
+    stdlibError(line, "FFI i64 precision/range overflow.");
+  }
+  return static_cast<int64_t>(d);
+}
+uint32_t toU32(const Value &v, int line) {
+  double d = expectNumber(v, line, "ffi_call(u32)");
+  if (!std::isfinite(d) || d < 0.0 || d > 4294967295.0) {
+    stdlibError(line, "FFI u32 range overflow.");
+  }
+  return static_cast<uint32_t>(d);
+}
+double toF64(const Value &v, int line) {
+  double d = expectNumber(v, line, "ffi_call(f64)");
+  if (!std::isfinite(d)) stdlibError(line, "FFI f64 must be finite.");
+  return d;
+}
+int toCBool(const Value &v, int line) {
+  if (!std::holds_alternative<bool>(v)) {
+    stdlibError(line, "FFI bool argument ke liye sahi/galat chahiye.");
+  }
+  return std::get<bool>(v) ? 1 : 0;
+}
+const std::string &toCStr(const Value &v, int line) {
+  if (!std::holds_alternative<std::string>(v)) {
+    stdlibError(line, "FFI str argument ke liye text chahiye.");
+  }
+  return std::get<std::string>(v);
+}
+
+Value deepCloneValue(const Value &v) {
+  if (std::holds_alternative<ListPtr>(v)) {
+    const auto &src = std::get<ListPtr>(v);
+    if (!src) return ListPtr(nullptr);
+    auto dst = std::make_shared<ValueList>();
+    dst->items.reserve(src->items.size());
+    for (const auto &it : src->items) dst->items.push_back(deepCloneValue(it));
+    return dst;
+  }
+  if (std::holds_alternative<DictPtr>(v)) {
+    const auto &src = std::get<DictPtr>(v);
+    if (!src) return DictPtr(nullptr);
+    auto dst = std::make_shared<ValueDict>();
+    for (const auto &kv : src->items) dst->items[kv.first] = deepCloneValue(kv.second);
+    return dst;
+  }
+  if (std::holds_alternative<TablePtr>(v)) {
+    const auto &src = std::get<TablePtr>(v);
+    if (!src) return TablePtr(nullptr);
+    auto dst = std::make_shared<TableData>(*src);
+    return dst;
+  }
+  return v;
+}
+
+struct TaskEntry {
+  std::atomic<bool> done{false};
+  std::atomic<bool> cancel{false};
+  Value result{nullptr};
+  std::string error;
+  std::thread worker;
+};
+
+struct TaskStore {
+  static constexpr size_t kMaxActiveTasks = 64;
+  std::mutex mtx;
+  std::vector<std::shared_ptr<TaskEntry>> tasks;
+
+  ~TaskStore() {
+    std::vector<std::shared_ptr<TaskEntry>> copy;
+    {
+      std::lock_guard<std::mutex> lk(mtx);
+      copy = tasks;
+    }
+    for (auto &t : copy) {
+      if (t) {
+        t->cancel.store(true, std::memory_order_relaxed);
+        if (t->worker.joinable()) t->worker.join();
+      }
+    }
+  }
+};
+
+TaskStore &getTaskStore() {
+  static TaskStore s;
+  return s;
+}
+
+TaskSpawner &getTaskSpawner() {
+  static TaskSpawner sp;
+  return sp;
 }
 
 std::string &getScriptDirStorage() {
@@ -987,6 +1161,10 @@ std::string &getScriptDirStorage() {
 
 void StdLib::setFunctionInvoker(FunctionInvoker invoker) {
   getInvoker() = std::move(invoker);
+}
+
+void StdLib::setTaskSpawner(TaskSpawner spawner) {
+  getTaskSpawner() = std::move(spawner);
 }
 
 void StdLib::setScriptDir(const std::string &dir) {
@@ -2767,6 +2945,228 @@ Value StdLib::callNative(const std::string &fnName,
     }
     return nullptr;
 #endif
+  }
+
+  // --- ffi_box ---
+  if (fnName == "ffi_open") {
+    std::string libPath = expectString(args[0], line, "ffi_open");
+    if (libPath.empty()) stdlibError(line, "FFI library path khali nahi ho sakta.");
+    if (const char *allowed = std::getenv("NAAG_FFI_ALLOWED_DIR")) {
+      std::error_code ec1, ec2;
+      std::filesystem::path canonAllowed = std::filesystem::weakly_canonical(allowed, ec1);
+      std::filesystem::path canonLib = std::filesystem::weakly_canonical(libPath, ec2);
+      std::string aStr = canonAllowed.generic_string();
+      std::string lStr = canonLib.generic_string();
+      if (ec1 || ec2 || lStr.rfind(aStr, 0) != 0) {
+        stdlibError(line, "FFI security: library path outside NAAG_FFI_ALLOWED_DIR: " + libPath);
+      }
+    }
+    std::string err;
+    platform::LibHandle h = platform::loadDynamicLibrary(libPath, err);
+    if (!h) stdlibError(line, "FFI library load fail: " + err);
+    auto &store = getFfiStore();
+    store.libs.push_back(FfiLibEntry{h, true});
+    return static_cast<double>(store.libs.size()); // 1-based handle
+  }
+  if (fnName == "ffi_bind") {
+    int libId = static_cast<int>(expectNumber(args[0], line, "ffi_bind"));
+    std::string symName = expectString(args[1], line, "ffi_bind");
+    std::string sig = expectString(args[2], line, "ffi_bind");
+    auto &store = getFfiStore();
+    if (libId <= 0 || static_cast<size_t>(libId) > store.libs.size() || !store.libs[static_cast<size_t>(libId - 1)].open) {
+      stdlibError(line, "Invalid ya closed FFI library handle.");
+    }
+    if (!isValidCSymbol(symName)) {
+      stdlibError(line, "Invalid FFI C symbol name: '" + symName + "'.");
+    }
+    std::string retT;
+    std::vector<std::string> argT;
+    parseFfiSignature(sig, retT, argT, line);
+    std::string err;
+    void *sym = platform::getSymbolAddress(store.libs[static_cast<size_t>(libId - 1)].handle, symName, err);
+    if (!sym) stdlibError(line, "FFI symbol lookup fail: " + err);
+    std::string normSig = retT + ":";
+    for (size_t i = 0; i < argT.size(); ++i) {
+      if (i > 0) normSig += ",";
+      normSig += argT[i];
+    }
+    store.funcs.push_back(FfiFuncEntry{libId, sym, normSig, retT, argT});
+    return static_cast<double>(store.funcs.size()); // 1-based fnId
+  }
+  if (fnName == "ffi_call") {
+    int fnId = static_cast<int>(expectNumber(args[0], line, "ffi_call"));
+    if (!std::holds_alternative<ListPtr>(args[1]) || !std::get<ListPtr>(args[1])) {
+      stdlibError(line, "ffi_call ka doosra argument ek valid list hona chahiye.");
+    }
+    auto &store = getFfiStore();
+    if (fnId <= 0 || static_cast<size_t>(fnId) > store.funcs.size()) {
+      stdlibError(line, "Invalid FFI function handle.");
+    }
+    const FfiFuncEntry &fn = store.funcs[static_cast<size_t>(fnId - 1)];
+    if (fn.libId <= 0 || static_cast<size_t>(fn.libId) > store.libs.size() ||
+        !store.libs[static_cast<size_t>(fn.libId - 1)].open) {
+      stdlibError(line, "FFI library handle band ho chuka hai; closed handle par call nahi kar sakte.");
+    }
+    const auto &callArgs = std::get<ListPtr>(args[1])->items;
+    if (callArgs.size() != fn.argTypes.size()) {
+      stdlibError(line, "FFI argument count mismatch: expected " +
+                            std::to_string(fn.argTypes.size()) + ", got " +
+                            std::to_string(callArgs.size()) + ".");
+    }
+    const std::string &s = fn.sig;
+    if (s == "i32:i32,i32") {
+      auto f = reinterpret_cast<int32_t (*)(int32_t, int32_t)>(fn.sym);
+      return static_cast<double>(f(toI32(callArgs[0], line), toI32(callArgs[1], line)));
+    }
+    if (s == "i64:i64,i64") {
+      auto f = reinterpret_cast<int64_t (*)(int64_t, int64_t)>(fn.sym);
+      return static_cast<double>(f(toI64(callArgs[0], line), toI64(callArgs[1], line)));
+    }
+    if (s == "u32:u32,u32") {
+      auto f = reinterpret_cast<uint32_t (*)(uint32_t, uint32_t)>(fn.sym);
+      return static_cast<double>(f(toU32(callArgs[0], line), toU32(callArgs[1], line)));
+    }
+    if (s == "f64:f64,f64") {
+      auto f = reinterpret_cast<double (*)(double, double)>(fn.sym);
+      return f(toF64(callArgs[0], line), toF64(callArgs[1], line));
+    }
+    if (s == "f64:f64") {
+      auto f = reinterpret_cast<double (*)(double)>(fn.sym);
+      return f(toF64(callArgs[0], line));
+    }
+    if (s == "i32:i32") {
+      auto f = reinterpret_cast<int32_t (*)(int32_t)>(fn.sym);
+      return static_cast<double>(f(toI32(callArgs[0], line)));
+    }
+    if (s == "i32:str") {
+      auto f = reinterpret_cast<int32_t (*)(const char *)>(fn.sym);
+      return static_cast<double>(f(toCStr(callArgs[0], line).c_str()));
+    }
+    if (s == "str:str") {
+      auto f = reinterpret_cast<const char *(*)(const char *)>(fn.sym);
+      const char *res = f(toCStr(callArgs[0], line).c_str());
+      return res ? std::string(res) : std::string("");
+    }
+    if (s == "bool:bool") {
+      auto f = reinterpret_cast<int (*)(int)>(fn.sym);
+      return f(toCBool(callArgs[0], line)) != 0;
+    }
+    if (s == "void:i32") {
+      auto f = reinterpret_cast<void (*)(int32_t)>(fn.sym);
+      f(toI32(callArgs[0], line));
+      return nullptr;
+    }
+    if (s == "void:") {
+      auto f = reinterpret_cast<void (*)()>(fn.sym);
+      f();
+      return nullptr;
+    }
+    if (s == "i32:") {
+      auto f = reinterpret_cast<int32_t (*)()>(fn.sym);
+      return static_cast<double>(f());
+    }
+    if (s == "f64:") {
+      auto f = reinterpret_cast<double (*)()>(fn.sym);
+      return f();
+    }
+    if (s == "str:") {
+      auto f = reinterpret_cast<const char *(*)()>(fn.sym);
+      const char *res = f();
+      return res ? std::string(res) : std::string("");
+    }
+    stdlibError(line, "Unsupported FFI call trampoline signature: '" + s + "'.");
+  }
+  if (fnName == "ffi_close") {
+    int libId = static_cast<int>(expectNumber(args[0], line, "ffi_close"));
+    auto &store = getFfiStore();
+    if (libId <= 0 || static_cast<size_t>(libId) > store.libs.size() || !store.libs[static_cast<size_t>(libId - 1)].open) {
+      stdlibError(line, "Invalid ya pehle se closed FFI library handle.");
+    }
+    platform::unloadDynamicLibrary(store.libs[static_cast<size_t>(libId - 1)].handle);
+    store.libs[static_cast<size_t>(libId - 1)].open = false;
+    store.libs[static_cast<size_t>(libId - 1)].handle = nullptr;
+    return nullptr;
+  }
+
+  // --- task_box ---
+  if (fnName == "task_spawn") {
+    std::string fn = expectString(args[0], line, "task_spawn");
+    if (!std::holds_alternative<ListPtr>(args[1]) || !std::get<ListPtr>(args[1])) {
+      stdlibError(line, "task_spawn ka doosra argument ek valid list hona chahiye.");
+    }
+    TaskSpawner spawner = getTaskSpawner();
+    if (!spawner) {
+      stdlibError(line, "Task spawner VM mein initialize nahi hai.");
+    }
+    std::vector<Value> clonedArgs;
+    for (const auto &a : std::get<ListPtr>(args[1])->items) {
+      clonedArgs.push_back(deepCloneValue(a));
+    }
+    auto &ts = getTaskStore();
+    auto entry = std::make_shared<TaskEntry>();
+    size_t taskId = 0;
+    {
+      std::lock_guard<std::mutex> lk(ts.mtx);
+      size_t active = 0;
+      for (const auto &t : ts.tasks) {
+        if (t && !t->done.load(std::memory_order_acquire)) ++active;
+      }
+      if (active >= TaskStore::kMaxActiveTasks) {
+        stdlibError(line, "Task limit exceeded (max 64 concurrent tasks).");
+      }
+      ts.tasks.push_back(entry);
+      taskId = ts.tasks.size();
+    }
+    entry->worker = std::thread([spawner, entry, fn, clonedArgs = std::move(clonedArgs), line]() mutable {
+      try {
+        Value res = spawner(fn, clonedArgs, line, &entry->cancel);
+        entry->result = deepCloneValue(res);
+      } catch (const std::exception &ex) {
+        entry->error = ex.what();
+      } catch (...) {
+        entry->error = "Unknown task error.";
+      }
+      entry->done.store(true, std::memory_order_release);
+    });
+    return static_cast<double>(taskId);
+  }
+  if (fnName == "task_wait") {
+    int id = static_cast<int>(expectNumber(args[0], line, "task_wait"));
+    std::shared_ptr<TaskEntry> entry;
+    {
+      auto &ts = getTaskStore();
+      std::lock_guard<std::mutex> lk(ts.mtx);
+      if (id <= 0 || static_cast<size_t>(id) > ts.tasks.size() || !ts.tasks[static_cast<size_t>(id - 1)]) {
+        stdlibError(line, "Invalid task handle: " + std::to_string(id));
+      }
+      entry = ts.tasks[static_cast<size_t>(id - 1)];
+    }
+    if (entry->worker.joinable()) {
+      entry->worker.join();
+    }
+    if (!entry->error.empty()) {
+      stdlibError(line, entry->error);
+    }
+    return deepCloneValue(entry->result);
+  }
+  if (fnName == "task_done") {
+    int id = static_cast<int>(expectNumber(args[0], line, "task_done"));
+    auto &ts = getTaskStore();
+    std::lock_guard<std::mutex> lk(ts.mtx);
+    if (id <= 0 || static_cast<size_t>(id) > ts.tasks.size() || !ts.tasks[static_cast<size_t>(id - 1)]) {
+      stdlibError(line, "Invalid task handle: " + std::to_string(id));
+    }
+    return ts.tasks[static_cast<size_t>(id - 1)]->done.load(std::memory_order_acquire);
+  }
+  if (fnName == "task_cancel") {
+    int id = static_cast<int>(expectNumber(args[0], line, "task_cancel"));
+    auto &ts = getTaskStore();
+    std::lock_guard<std::mutex> lk(ts.mtx);
+    if (id <= 0 || static_cast<size_t>(id) > ts.tasks.size() || !ts.tasks[static_cast<size_t>(id - 1)]) {
+      stdlibError(line, "Invalid task handle: " + std::to_string(id));
+    }
+    ts.tasks[static_cast<size_t>(id - 1)]->cancel.store(true, std::memory_order_relaxed);
+    return nullptr;
   }
 
   stdlibError(line, "Anjaan native function '" + fnName + "'.");

@@ -223,7 +223,12 @@ std::vector<Token> Lexer::tokenize() {
       tokens.push_back(Token{TokenType::PLUS, "+", currentLine, currentCol});
       break;
     case '-':
-      tokens.push_back(Token{TokenType::MINUS, "-", currentLine, currentCol});
+      if (peek() == '>') {
+        advance();
+        tokens.push_back(Token{TokenType::ARROW, "->", currentLine, currentCol});
+      } else {
+        tokens.push_back(Token{TokenType::MINUS, "-", currentLine, currentCol});
+      }
       break;
     case '*':
       if (peek() == '*') {
@@ -262,6 +267,9 @@ std::vector<Token> Lexer::tokenize() {
       break;
     case ':':
       tokens.push_back(Token{TokenType::COLON, ":", currentLine, currentCol});
+      break;
+    case '?':
+      tokens.push_back(Token{TokenType::QUESTION, "?", currentLine, currentCol});
       break;
     case '=':
       if (peek() == '=') {

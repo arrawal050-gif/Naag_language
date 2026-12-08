@@ -12,15 +12,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Set up Python & cryptography
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python dependencies
+        run: python3 -m pip install --upgrade pip cryptography
       - name: Build nvm (Release)
         run: |
           mkdir -p bin
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/platform.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread -ldl
+      - name: Package Linux Release & Checksums
+        run: |
+          bash packaging/package_unix.sh
+          python3 packaging/package_release.py
       - name: Run Regression Suite
         run: python3 tests/run_tests.py
       - name: Build & Run Sanitizer Build (ASan + UBSan)
         run: |
-          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread
+          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/platform.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread -ldl
           python3 tests/run_tests.py
 
   test-windows:
@@ -28,9 +38,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Set up Python & cryptography
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip cryptography
       - name: Build nvm.exe & naag_idle.exe
         shell: cmd
         run: build.bat
+      - name: Package Windows Portable Archive & Checksums
+        run: python packaging/package_release.py
       - name: Run Regression Suite
         run: python tests/run_tests.py
 
@@ -39,9 +57,19 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build nvm
+      - name: Set up Python & cryptography
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python dependencies
+        run: python3 -m pip install --upgrade pip cryptography
+      - name: Build nvm (portable CLI/VM only, no Win32 Studio)
         run: |
           mkdir -p bin
-          clang++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm
+          clang++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/platform.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm
+      - name: Package macOS Release & Checksums
+        run: |
+          bash packaging/package_unix.sh
+          python3 packaging/package_release.py
       - name: Run Regression Suite
         run: python3 tests/run_tests.py

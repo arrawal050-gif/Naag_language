@@ -1,0 +1,9 @@
+Package: naag
+Version: 1.0.0-rc.1
+Section: devel
+Priority: optional
+Architecture: amd64
+Maintainer: Anuj Rawal <arlabs@naag-lang.org>
+Description: N.A.A.G. Hinglish-first compiled programming language and NVM runtime
+ Native, Accessible, Adaptive, General-purpose (N.A.A.G.) compiler,
+ little-endian bytecode VM (NVM), package manager, and standard library.

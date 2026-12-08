@@ -1,0 +1,20 @@
+shuru {
+    lao "math_box"
+    lao "json_box"
+    lao "text_box"
+
+    // Floating point consistency
+    a = 0.1 + 0.2
+    dikha(a > 0.2999 and a < 0.3001)
+    dikha(power(2, 10))
+    dikha(root(144))
+
+    // JSON round-trip
+    obj = json_padho("{\"lang\": \"Naag\", \"ver\": 3}")
+    dikha(obj["lang"] + ":" + text(obj["ver"]))
+
+    // Text processing
+    parts = tukde("win,linux,mac", ",")
+    dikha(jod_do(parts, "|"))
+    dikha("portability_ok")
+} khatam

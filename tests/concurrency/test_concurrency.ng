@@ -1,0 +1,64 @@
+kaam compute_sq(n) {
+    wapas n * n
+}
+
+kaam mutate_copy(arr) {
+    jodo(arr, 999)
+    wapas lambai(arr)
+}
+
+kaam fail_task() {
+    x = 1 / 0
+    wapas x
+}
+
+kaam spin_forever() {
+    i = 0
+    jab_tak sahi {
+        i = i + 1
+    }
+    wapas i
+}
+
+shuru {
+    lao "task_box"
+
+    // 1. Multiple concurrent tasks
+    t1 = task_spawn("compute_sq", [6])
+    t2 = task_spawn("compute_sq", [7])
+    dikha("sq:" + text(task_wait(t1) + task_wait(t2)))
+
+    // 2. Task isolation (shared list not mutated in caller)
+    orig = [1, 2, 3]
+    t_iso = task_spawn("mutate_copy", [orig])
+    task_len = task_wait(t_iso)
+    dikha("iso:" + text(lambai(orig)) + ":" + text(task_len))
+
+    // 3. Task exception propagation
+    t_err = task_spawn("fail_task", [])
+    try {
+        task_wait(t_err)
+    } pakdo e {
+        dikha("task_err_caught")
+    }
+
+    // 4. Task cancellation
+    t_can = task_spawn("spin_forever", [])
+    ruko(0.05)
+    task_cancel(t_can)
+    try {
+        task_wait(t_can)
+    } pakdo ce {
+        dikha("task_cancelled_ok")
+    }
+
+    // 5. Repeated task creation
+    sum = 0
+    i = 1
+    jab_tak i <= 8 {
+        th = task_spawn("compute_sq", [i])
+        sum = sum + task_wait(th)
+        i = i + 1
+    }
+    dikha("rep:" + text(sum))
+} khatam

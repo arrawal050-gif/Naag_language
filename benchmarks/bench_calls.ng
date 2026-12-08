@@ -1,0 +1,7 @@
+kaam fib(n) {
+    agar n <= 1 { wapas n }
+    wapas fib(n - 1) + fib(n - 2)
+}
+shuru {
+    dikha(fib(22))
+} khatam

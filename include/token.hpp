@@ -64,6 +64,8 @@ enum class TokenType {
   RBRACKET,
   COMMA,
   COLON,
+  ARROW,
+  QUESTION,
 
   // Literals & Identifiers
   IDENTIFIER,

@@ -77,13 +77,43 @@ void validateCodeBlock(const std::vector<Instruction>& code,
 
 template <typename T>
 void writeRaw(std::ofstream& out, const T& val) {
-    out.write(reinterpret_cast<const char*>(&val), sizeof(T));
+    static_assert(std::is_trivially_copyable_v<T>, "writeRaw requires trivially copyable type");
+    uint8_t bytes[sizeof(T)]{};
+    if constexpr (sizeof(T) == 1) {
+        std::memcpy(bytes, &val, 1);
+    } else if constexpr (sizeof(T) == 4) {
+        uint32_t u = 0;
+        std::memcpy(&u, &val, 4);
+        for (size_t i = 0; i < 4; ++i) bytes[i] = static_cast<uint8_t>((u >> (8 * i)) & 0xFFU);
+    } else if constexpr (sizeof(T) == 8) {
+        uint64_t u = 0;
+        std::memcpy(&u, &val, 8);
+        for (size_t i = 0; i < 8; ++i) bytes[i] = static_cast<uint8_t>((u >> (8 * i)) & 0xFFULL);
+    } else {
+        std::memcpy(bytes, &val, sizeof(T));
+    }
+    out.write(reinterpret_cast<const char*>(bytes), sizeof(T));
 }
 
 template <typename T>
 void readRaw(std::ifstream& in, T& val) {
-    if (!in.read(reinterpret_cast<char*>(&val), sizeof(T))) {
+    static_assert(std::is_trivially_copyable_v<T>, "readRaw requires trivially copyable type");
+    uint8_t bytes[sizeof(T)]{};
+    if (!in.read(reinterpret_cast<char*>(bytes), sizeof(T))) {
         throw std::runtime_error("Corrupted .ngc file: file unexpectedly khatam ho gayi.");
+    }
+    if constexpr (sizeof(T) == 1) {
+        std::memcpy(&val, bytes, 1);
+    } else if constexpr (sizeof(T) == 4) {
+        uint32_t u = 0;
+        for (size_t i = 0; i < 4; ++i) u |= (static_cast<uint32_t>(bytes[i]) << (8 * i));
+        std::memcpy(&val, &u, 4);
+    } else if constexpr (sizeof(T) == 8) {
+        uint64_t u = 0;
+        for (size_t i = 0; i < 8; ++i) u |= (static_cast<uint64_t>(bytes[i]) << (8 * i));
+        std::memcpy(&val, &u, 8);
+    } else {
+        std::memcpy(&val, bytes, sizeof(T));
     }
 }
 } // namespace

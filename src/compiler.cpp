@@ -2,6 +2,7 @@
 #include "pkg.hpp"
 #include "stdlib.hpp"
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -69,9 +70,92 @@ void Compiler::patchJump(size_t instrIndex) {
       static_cast<uint32_t>(currentCode_->size());
 }
 
+void Compiler::optimizeCodeBlock(std::vector<Instruction> &code) {
+  if (code.empty()) return;
+  bool changed = true;
+  while (changed) {
+    changed = false;
+    std::vector<bool> isJumpTarget(code.size() + 1, false);
+    for (const auto &ins : code) {
+      if (ins.op == OpCode::OP_JUMP || ins.op == OpCode::OP_JUMP_IF_FALSE || ins.op == OpCode::OP_TRY_BEGIN) {
+        if (ins.operand < isJumpTarget.size()) isJumpTarget[ins.operand] = true;
+      }
+    }
+
+    std::vector<Instruction> out;
+    out.reserve(code.size());
+    std::vector<uint32_t> indexMap(code.size() + 1, 0);
+
+    size_t i = 0;
+    while (i < code.size()) {
+      indexMap[i] = static_cast<uint32_t>(out.size());
+      // Fold PUSH_CONST A, PUSH_CONST B, BIN_OP (if no internal jump targets)
+      if (i + 2 < code.size() &&
+          !isJumpTarget[i + 1] && !isJumpTarget[i + 2] &&
+          code[i].op == OpCode::OP_PUSH_CONST &&
+          code[i + 1].op == OpCode::OP_PUSH_CONST &&
+          (code[i + 2].op == OpCode::OP_ADD || code[i + 2].op == OpCode::OP_SUB ||
+           code[i + 2].op == OpCode::OP_MUL || code[i + 2].op == OpCode::OP_DIV ||
+           code[i + 2].op == OpCode::OP_MOD)) {
+        const Value &va = chunk_.constants[code[i].operand];
+        const Value &vb = chunk_.constants[code[i + 1].operand];
+        if (std::holds_alternative<double>(va) && std::holds_alternative<double>(vb)) {
+          double a = std::get<double>(va);
+          double b = std::get<double>(vb);
+          double res = 0.0;
+          bool valid = true;
+          if (code[i + 2].op == OpCode::OP_ADD) res = a + b;
+          else if (code[i + 2].op == OpCode::OP_SUB) res = a - b;
+          else if (code[i + 2].op == OpCode::OP_MUL) res = a * b;
+          else if (code[i + 2].op == OpCode::OP_DIV) { if (b == 0.0) valid = false; else res = a / b; }
+          else if (code[i + 2].op == OpCode::OP_MOD) { if (b == 0.0) valid = false; else res = std::fmod(a, b); }
+          if (valid && std::isfinite(res)) {
+            uint32_t cIdx = chunk_.addConstant(res);
+            out.push_back(Instruction{OpCode::OP_PUSH_CONST, cIdx, code[i].line});
+            indexMap[i + 1] = indexMap[i];
+            indexMap[i + 2] = indexMap[i];
+            i += 3;
+            changed = true;
+            continue;
+          }
+        }
+      }
+      // Fold PUSH_CONST A, OP_NEG
+      if (i + 1 < code.size() && !isJumpTarget[i + 1] &&
+          code[i].op == OpCode::OP_PUSH_CONST && code[i + 1].op == OpCode::OP_NEG) {
+        const Value &va = chunk_.constants[code[i].operand];
+        if (std::holds_alternative<double>(va)) {
+          double res = -std::get<double>(va);
+          if (std::isfinite(res)) {
+            uint32_t cIdx = chunk_.addConstant(res);
+            out.push_back(Instruction{OpCode::OP_PUSH_CONST, cIdx, code[i].line});
+            indexMap[i + 1] = indexMap[i];
+            i += 2;
+            changed = true;
+            continue;
+          }
+        }
+      }
+      out.push_back(code[i]);
+      ++i;
+    }
+    indexMap[code.size()] = static_cast<uint32_t>(out.size());
+    for (auto &ins : out) {
+      if (ins.op == OpCode::OP_JUMP || ins.op == OpCode::OP_JUMP_IF_FALSE || ins.op == OpCode::OP_TRY_BEGIN) {
+        if (ins.operand < indexMap.size()) ins.operand = indexMap[ins.operand];
+      }
+    }
+    code = std::move(out);
+  }
+}
+
 BytecodeChunk Compiler::compile() {
   currentCode_ = &chunk_.code;
   parseProgram();
+  optimizeCodeBlock(chunk_.code);
+  for (auto &fn : chunk_.functions) {
+    optimizeCodeBlock(fn.code);
+  }
   return std::move(chunk_);
 }
 
@@ -109,6 +193,68 @@ void Compiler::parseBlock() {
     parseStatement();
   }
   consume(TokenType::RBRACE, "Block band karne ke liye '}' missing hai.");
+}
+
+Compiler::NaagType Compiler::parseTypeAnnotation() {
+  NaagType t;
+  if (match(TokenType::NUMBER)) {
+    t.kind = TypeKind::NUMBER;
+  } else if (match(TokenType::TEXT)) {
+    t.kind = TypeKind::TEXT;
+  } else if (match(TokenType::KHALI)) {
+    t.kind = TypeKind::KHALI;
+    t.nullable = true;
+  } else if (match(TokenType::IDENTIFIER)) {
+    const std::string &name = previous().lexeme;
+    if (name == "integer" || name == "float") {
+      t.kind = TypeKind::NUMBER;
+    } else if (name == "string") {
+      t.kind = TypeKind::TEXT;
+    } else if (name == "bool") {
+      t.kind = TypeKind::BOOL;
+    } else if (name == "list") {
+      t.kind = TypeKind::LIST;
+      if (match(TokenType::LESS)) {
+        NaagType inner = parseTypeAnnotation();
+        if (inner.kind == TypeKind::LIST || inner.kind == TypeKind::DICT) {
+          throw std::runtime_error("Line " + std::to_string(previous().line) +
+                                   ": Nested generic element type '" + inner.toString() + "' is not supported.");
+        }
+        t.elemKind = inner.kind;
+        consume(TokenType::GREATER, "Generic type ke baad '>' lagana zaroori hai.");
+      }
+    } else if (name == "dict") {
+      t.kind = TypeKind::DICT;
+    } else if (name == "any") {
+      t.kind = TypeKind::ANY;
+    } else {
+      throw std::runtime_error("Line " + std::to_string(previous().line) + ", Col " +
+                               std::to_string(previous().column) + ": Anjaan type '" + name +
+                               "'! Supported: number, text, bool, list, list<T>, dict, khali, any.");
+    }
+  } else {
+    throw std::runtime_error("Line " + std::to_string(peek().line) + ", Col " +
+                             std::to_string(peek().column) + ": Valid type naam chahiye.");
+  }
+  if (match(TokenType::QUESTION)) {
+    t.nullable = true;
+  }
+  return t;
+}
+
+bool Compiler::isTypeCompatible(const NaagType &expected, const NaagType &actual) const {
+  if (expected.kind == TypeKind::ANY || actual.kind == TypeKind::ANY) return true;
+  if (actual.kind == TypeKind::KHALI) {
+    return expected.nullable || expected.kind == TypeKind::KHALI;
+  }
+  if (expected.kind != actual.kind) return false;
+  if (expected.kind == TypeKind::LIST && expected.elemKind != TypeKind::ANY) {
+    if (actual.mixedList) return false;
+    if (actual.elemKind != TypeKind::ANY && expected.elemKind != actual.elemKind) {
+      return false;
+    }
+  }
+  return true;
 }
 
 void Compiler::compileSourceModule(const std::string &modulePath, int line) {
@@ -279,6 +425,7 @@ void Compiler::parseFunctionDecl() {
 
   consume(TokenType::LPAREN, "Function ke naam ke baad '(' lagao.");
   std::vector<std::string> params;
+  std::vector<NaagType> paramTypes;
   if (!check(TokenType::RPAREN)) {
     do {
       Token paramTok =
@@ -291,10 +438,20 @@ void Compiler::parseFunctionDecl() {
                                    "' in function '" + nameTok.lexeme + "'.");
         }
       }
+      NaagType pType;
+      if (match(TokenType::COLON)) {
+        pType = parseTypeAnnotation();
+      }
       params.push_back(paramTok.lexeme);
+      paramTypes.push_back(pType);
     } while (match(TokenType::COMMA));
   }
   consume(TokenType::RPAREN, "Parameters ke baad ')' lagao.");
+
+  NaagType retType;
+  if (match(TokenType::ARROW)) {
+    retType = parseTypeAnnotation();
+  }
 
   uint32_t fnIdx = static_cast<uint32_t>(chunk_.functions.size());
   FunctionInfo fn;
@@ -303,13 +460,26 @@ void Compiler::parseFunctionDecl() {
   fn.params = std::move(params);
   chunk_.functions.push_back(std::move(fn));
   functionMap_[nameTok.lexeme] = fnIdx;
+  functionSigs_[nameTok.lexeme] = FunctionSig{paramTypes, retType};
 
   std::vector<Instruction> *savedCode = currentCode_;
   std::vector<LoopContext> savedLoops = std::move(loopStack_);
   loopStack_.clear();
   bool savedInFn = inFunction_;
   size_t savedTryBase = funcTryBase_;
+  auto savedDeclTypes = std::move(declaredVarTypes_);
+  auto savedInfTypes = std::move(inferredVarTypes_);
+  NaagType savedRetType = currentReturnType_;
 
+  declaredVarTypes_.clear();
+  inferredVarTypes_.clear();
+  for (size_t i = 0; i < chunk_.functions[fnIdx].params.size(); ++i) {
+    if (paramTypes[i].kind != TypeKind::ANY) {
+      declaredVarTypes_[chunk_.functions[fnIdx].params[i]] = paramTypes[i];
+      inferredVarTypes_[chunk_.functions[fnIdx].params[i]] = paramTypes[i];
+    }
+  }
+  currentReturnType_ = retType;
   currentCode_ = &chunk_.functions[fnIdx].code;
   inFunction_ = true;
   funcTryBase_ = tryDepth_;
@@ -324,6 +494,9 @@ void Compiler::parseFunctionDecl() {
   loopStack_ = std::move(savedLoops);
   inFunction_ = savedInFn;
   funcTryBase_ = savedTryBase;
+  declaredVarTypes_ = std::move(savedDeclTypes);
+  inferredVarTypes_ = std::move(savedInfTypes);
+  currentReturnType_ = savedRetType;
 }
 
 void Compiler::parseStatement() {
@@ -346,8 +519,16 @@ void Compiler::parseStatement() {
     }
     if (check(TokenType::RBRACE)) {
       emit(OpCode::OP_PUSH_NULL, 0, line);
+      lastExprType_ = NaagType{TypeKind::KHALI, TypeKind::ANY, true};
     } else {
       parseExpression();
+    }
+    if (currentReturnType_.kind != TypeKind::ANY &&
+        !isTypeCompatible(currentReturnType_, lastExprType_)) {
+      throw std::runtime_error("Line " + std::to_string(line) +
+                               ": Type error: 'wapas' value type '" + lastExprType_.toString() +
+                               "' does not match declared return type '" +
+                               currentReturnType_.toString() + "'.");
     }
     for (size_t d = tryDepth_; d > funcTryBase_; --d) {
       emit(OpCode::OP_TRY_END, 0, line);
@@ -420,10 +601,26 @@ void Compiler::parseStatement() {
     return;
   }
 
-  if (check(TokenType::IDENTIFIER) && peekNext().type == TokenType::EQUAL) {
+  if (check(TokenType::IDENTIFIER) &&
+      (peekNext().type == TokenType::EQUAL || peekNext().type == TokenType::COLON)) {
     Token nameTok = advance();
-    advance(); // consume '='
+    bool hasAnnotation = false;
+    NaagType annotatedType;
+    if (match(TokenType::COLON)) {
+      hasAnnotation = true;
+      annotatedType = parseTypeAnnotation();
+      declaredVarTypes_[nameTok.lexeme] = annotatedType;
+    }
+    consume(TokenType::EQUAL, "Type annotation ke baad '=' lagana zaroori hai.");
     parseExpression();
+    auto dit = declaredVarTypes_.find(nameTok.lexeme);
+    if (dit != declaredVarTypes_.end() && !isTypeCompatible(dit->second, lastExprType_)) {
+      throw std::runtime_error("Line " + std::to_string(nameTok.line) + ", Col " +
+                               std::to_string(nameTok.column) +
+                               ": Type error: cannot assign '" + lastExprType_.toString() +
+                               "' to '" + nameTok.lexeme + ": " + dit->second.toString() + "'.");
+    }
+    inferredVarTypes_[nameTok.lexeme] = hasAnnotation ? annotatedType : lastExprType_;
     uint32_t nameIdx = chunk_.addConstant(nameTok.lexeme);
     emit(OpCode::OP_STORE_VAR, nameIdx, nameTok.line);
     return;
@@ -628,6 +825,7 @@ void Compiler::parseOr() {
     int line = previous().line;
     parseAnd();
     emit(OpCode::OP_OR, 0, line);
+    lastExprType_ = NaagType{TypeKind::BOOL};
   }
 }
 
@@ -637,6 +835,7 @@ void Compiler::parseAnd() {
     int line = previous().line;
     parseNot();
     emit(OpCode::OP_AND, 0, line);
+    lastExprType_ = NaagType{TypeKind::BOOL};
   }
 }
 
@@ -645,6 +844,7 @@ void Compiler::parseNot() {
     int line = previous().line;
     parseNot();
     emit(OpCode::OP_NOT, 0, line);
+    lastExprType_ = NaagType{TypeKind::BOOL};
     return;
   }
   parseEquality();
@@ -660,6 +860,7 @@ void Compiler::parseEquality() {
     } else {
       emit(OpCode::OP_NEQ, 0, op.line);
     }
+    lastExprType_ = NaagType{TypeKind::BOOL};
   }
 }
 
@@ -685,28 +886,62 @@ void Compiler::parseComparison() {
     default:
       break;
     }
+    lastExprType_ = NaagType{TypeKind::BOOL};
   }
 }
 
 void Compiler::parseTerm() {
   parseFactor();
+  NaagType leftType = lastExprType_;
   while (check(TokenType::PLUS) || check(TokenType::MINUS)) {
     Token op = advance();
     parseFactor();
+    NaagType rightType = lastExprType_;
     if (op.type == TokenType::PLUS) {
+      if (leftType.kind != TypeKind::ANY && rightType.kind != TypeKind::ANY &&
+          leftType.kind != TypeKind::TEXT && rightType.kind != TypeKind::TEXT &&
+          (leftType.kind != TypeKind::NUMBER || rightType.kind != TypeKind::NUMBER)) {
+        throw std::runtime_error("Line " + std::to_string(op.line) + ", Col " + std::to_string(op.column) +
+                                 ": Type error: '+' not supported between '" + leftType.toString() +
+                                 "' and '" + rightType.toString() + "'.");
+      }
+      if (leftType.kind == TypeKind::TEXT || rightType.kind == TypeKind::TEXT) {
+        leftType = NaagType{TypeKind::TEXT};
+      } else if (leftType.kind == TypeKind::NUMBER && rightType.kind == TypeKind::NUMBER) {
+        leftType = NaagType{TypeKind::NUMBER};
+      } else {
+        leftType = NaagType{TypeKind::ANY};
+      }
       emit(OpCode::OP_ADD, 0, op.line);
     } else {
+      if ((leftType.kind != TypeKind::ANY && leftType.kind != TypeKind::NUMBER) ||
+          (rightType.kind != TypeKind::ANY && rightType.kind != TypeKind::NUMBER)) {
+        throw std::runtime_error("Line " + std::to_string(op.line) + ", Col " + std::to_string(op.column) +
+                                 ": Type error: '-' requires numbers, got '" + leftType.toString() +
+                                 "' and '" + rightType.toString() + "'.");
+      }
+      leftType = NaagType{TypeKind::NUMBER};
       emit(OpCode::OP_SUB, 0, op.line);
     }
+    lastExprType_ = leftType;
   }
 }
 
 void Compiler::parseFactor() {
   parsePower();
+  NaagType leftType = lastExprType_;
   while (check(TokenType::STAR) || check(TokenType::SLASH) ||
          check(TokenType::PERCENT)) {
     Token op = advance();
     parsePower();
+    NaagType rightType = lastExprType_;
+    if ((leftType.kind != TypeKind::ANY && leftType.kind != TypeKind::NUMBER) ||
+        (rightType.kind != TypeKind::ANY && rightType.kind != TypeKind::NUMBER)) {
+      throw std::runtime_error("Line " + std::to_string(op.line) + ", Col " + std::to_string(op.column) +
+                               ": Type error: arithmetic operator '" + op.lexeme + "' requires numbers.");
+    }
+    leftType = NaagType{TypeKind::NUMBER};
+    lastExprType_ = leftType;
     switch (op.type) {
     case TokenType::STAR:
       emit(OpCode::OP_MUL, 0, op.line);
@@ -745,11 +980,19 @@ void Compiler::parseUnary() {
 void Compiler::parsePostfix() {
   parsePrimary();
   while (match(TokenType::LBRACKET)) {
+    NaagType baseType = lastExprType_;
     int line = previous().line;
     parseExpression();
     consume(TokenType::RBRACKET,
             "List index ke baad ']' band karna bhool gaye.");
     emit(OpCode::OP_INDEX_GET, 0, line);
+    if (baseType.kind == TypeKind::LIST && baseType.elemKind != TypeKind::ANY) {
+      lastExprType_ = NaagType{baseType.elemKind};
+    } else if (baseType.kind == TypeKind::TEXT) {
+      lastExprType_ = NaagType{TypeKind::TEXT};
+    } else {
+      lastExprType_ = NaagType{TypeKind::ANY};
+    }
   }
 }
 
@@ -767,6 +1010,7 @@ void Compiler::parsePrimary() {
     }
     uint32_t idx = chunk_.addConstant(val);
     emit(OpCode::OP_PUSH_CONST, idx, tok.line);
+    lastExprType_ = NaagType{TypeKind::NUMBER};
     return;
   }
 
@@ -829,35 +1073,44 @@ void Compiler::parsePrimary() {
         }
       }
     }
+    lastExprType_ = NaagType{TypeKind::TEXT};
     return;
   }
 
   if (match(TokenType::SAHI)) {
     emit(OpCode::OP_PUSH_TRUE, 0, previous().line);
+    lastExprType_ = NaagType{TypeKind::BOOL};
     return;
   }
 
   if (match(TokenType::GALAT)) {
     emit(OpCode::OP_PUSH_FALSE, 0, previous().line);
+    lastExprType_ = NaagType{TypeKind::BOOL};
     return;
   }
 
   if (match(TokenType::KHALI)) {
     emit(OpCode::OP_PUSH_NULL, 0, previous().line);
+    lastExprType_ = NaagType{TypeKind::KHALI, TypeKind::ANY, true};
     return;
   }
 
   if (match(TokenType::LBRACKET)) {
     int line = previous().line;
     uint32_t count = 0;
+    TypeKind elemK = TypeKind::ANY;
+    bool mixed = false;
     if (!check(TokenType::RBRACKET)) {
       do {
         parseExpression();
+        if (count == 0) elemK = lastExprType_.kind;
+        else if (elemK != lastExprType_.kind) mixed = true;
         ++count;
       } while (match(TokenType::COMMA));
     }
     consume(TokenType::RBRACKET, "List band karne ke liye ']' missing hai.");
     emit(OpCode::OP_BUILD_LIST, count, line);
+    lastExprType_ = NaagType{TypeKind::LIST, mixed ? TypeKind::ANY : elemK, false, mixed};
     return;
   }
 
@@ -874,6 +1127,7 @@ void Compiler::parsePrimary() {
     }
     consume(TokenType::RBRACE, "Dict band karne ke liye '}' missing hai.");
     emit(OpCode::OP_BUILD_DICT, count, line);
+    lastExprType_ = NaagType{TypeKind::DICT};
     return;
   }
 
@@ -918,9 +1172,11 @@ void Compiler::parsePrimary() {
     Token tok = previous();
     if (match(TokenType::LPAREN)) {
       uint32_t argCount = 0;
+      std::vector<NaagType> argTypes;
       if (!check(TokenType::RPAREN)) {
         do {
           parseExpression();
+          argTypes.push_back(lastExprType_);
           ++argCount;
         } while (match(TokenType::COMMA));
       }
@@ -936,6 +1192,21 @@ void Compiler::parsePrimary() {
               "' ko " + std::to_string(expected) + " arguments chahiye, par " +
               std::to_string(argCount) + " mile.");
         }
+        auto sit = functionSigs_.find(tok.lexeme);
+        if (sit != functionSigs_.end()) {
+          for (size_t a = 0; a < argTypes.size() && a < sit->second.paramTypes.size(); ++a) {
+            if (!isTypeCompatible(sit->second.paramTypes[a], argTypes[a])) {
+              throw std::runtime_error(
+                  "Line " + std::to_string(tok.line) + ": Type error: argument " +
+                  std::to_string(a + 1) + " of '" + tok.lexeme + "' expects '" +
+                  sit->second.paramTypes[a].toString() + "', got '" +
+                  argTypes[a].toString() + "'.");
+            }
+          }
+          lastExprType_ = sit->second.returnType;
+        } else {
+          lastExprType_ = NaagType{TypeKind::ANY};
+        }
         emit(OpCode::OP_CALL, fnIdx, tok.line);
         return;
       }
@@ -949,6 +1220,7 @@ void Compiler::parsePrimary() {
               "' ko " + std::to_string(expected) + " arguments chahiye, par " +
               std::to_string(argCount) + " mile.");
         }
+        lastExprType_ = NaagType{TypeKind::ANY};
         uint32_t nameIdx = chunk_.addConstant(tok.lexeme);
         emit(OpCode::OP_CALL_NATIVE, nameIdx, tok.line);
         return;
@@ -974,6 +1246,13 @@ void Compiler::parsePrimary() {
 
     uint32_t idx = chunk_.addConstant(tok.lexeme);
     emit(OpCode::OP_LOAD_VAR, idx, tok.line);
+    auto vit = declaredVarTypes_.find(tok.lexeme);
+    if (vit != declaredVarTypes_.end()) {
+      lastExprType_ = vit->second;
+    } else {
+      auto iit = inferredVarTypes_.find(tok.lexeme);
+      lastExprType_ = (iit != inferredVarTypes_.end()) ? iit->second : NaagType{TypeKind::ANY};
+    }
     return;
   }
 
@@ -988,6 +1267,7 @@ void Compiler::parsePrimary() {
   }
   consume(TokenType::RPAREN, "'puch(...)' mein ')' band karna bhool gaye.");
   emit(OpCode::OP_INPUT, 0, line);
+  lastExprType_ = NaagType{TypeKind::TEXT};
   return;
 }
 
@@ -997,6 +1277,7 @@ if (match(TokenType::NUMBER)) {
   parseExpression();
   consume(TokenType::RPAREN, "'number(...)' mein ')' band karna bhool gaye.");
   emit(OpCode::OP_TO_NUMBER, 0, line);
+  lastExprType_ = NaagType{TypeKind::NUMBER};
   return;
 }
 
@@ -1006,6 +1287,7 @@ if (match(TokenType::TEXT)) {
   parseExpression();
   consume(TokenType::RPAREN, "'text(...)' mein ')' band karna bhool gaye.");
   emit(OpCode::OP_TO_TEXT, 0, line);
+  lastExprType_ = NaagType{TypeKind::TEXT};
   return;
 }
 

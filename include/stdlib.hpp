@@ -2,6 +2,7 @@
 
 #include "bytecode.hpp"
 
+#include <atomic>
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -12,10 +13,15 @@ namespace naag {
 using FunctionInvoker = std::function<Value(const std::string& fnName,
                                             const std::vector<Value>& args,
                                             int line)>;
+using TaskSpawner = std::function<Value(const std::string& fnName,
+                                        const std::vector<Value>& args,
+                                        int line,
+                                        const std::atomic<bool>* cancelFlag)>;
 
 class StdLib {
 public:
     static void setFunctionInvoker(FunctionInvoker invoker);
+    static void setTaskSpawner(TaskSpawner spawner);
     static void setScriptDir(const std::string& dir);
     static const std::string& getScriptDir();
     static bool isValidModule(const std::string& moduleName);

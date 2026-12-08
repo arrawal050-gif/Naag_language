@@ -2,6 +2,7 @@
 
 #include "bytecode.hpp"
 
+#include <atomic>
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -53,6 +54,9 @@ public:
   const std::unordered_set<int> &getBreakpoints() const { return breakpoints_; }
 
   void execute(const BytecodeChunk &chunk, bool resetState = true);
+  void setExternalCancelFlag(const std::atomic<bool> *flag) { cancelFlag_ = flag; }
+  void setProfilingEnabled(bool enabled) { profilingEnabled_ = enabled; }
+  void printProfileReport() const;
 
 private:
   std::vector<Value> stack_;
@@ -66,6 +70,10 @@ private:
   size_t stepTargetDepth_ = 0;
   int lastDebugLine_ = -1;
   bool stopRequested_ = false;
+  const std::atomic<bool> *cancelFlag_ = nullptr;
+  bool profilingEnabled_ = false;
+  uint64_t totalInstructions_ = 0;
+  std::unordered_map<std::string, uint64_t> fnCallCounts_;
 
   void runUntilDepth(const BytecodeChunk &chunk, size_t stopDepth);
   Value invokeFunction(const BytecodeChunk &chunk, const std::string &fnName,

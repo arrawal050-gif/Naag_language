@@ -15,5 +15,16 @@ examples/toppers.csv
 
 # Staging, SDK tools & release installers
 dist_pkg/
+dist_unix/
+build_cmake/
 release/
 packaging/.sdktools/
+
+# Python caches & local secrets/keys
+__pycache__/
+*.pyc
+.env
+.env.*
+*.key
+*.pem
+credentials.json

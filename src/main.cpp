@@ -94,6 +94,7 @@ void printUsage() {
     std::cout << "Naag Programming Language (NVM v1.0)\n"
               << "Usage:\n"
               << "  nvm <file.ng>          Compile and run a .ng source file\n"
+              << "  nvm --profile <file>   Run .ng with VM instruction/call profiler\n"
               << "  nvm init [name]        Initialize a new N.A.A.G. project\n"
               << "  nvm new <name>         Create a new N.A.A.G. project directory\n"
               << "  nvm run                Run the current project (via naag.json)\n"
@@ -102,7 +103,7 @@ void printUsage() {
               << "  nvm check [file.ng]    Type/syntax-check project or file without running\n"
               << "  nvm clean              Remove build/*.ngc artifacts\n"
               << "  nvm compile <file.ng>  Compile .ng source to .ngc bytecode\n"
-              << "  nvm pkg <subcommand>   Manage packages (init, add, remove, install, list, verify)\n"
+              << "  nvm pkg <subcommand>   Manage packages (init, add, remove, install, list, verify, search, info, publish, owner, login, logout)\n"
               << "  nvm fix <file.ng>      Auto-fix common syntax errors in .ng\n"
               << "  nvm --fix <file.ng>    Auto-fix syntax errors and run immediately\n"
               << "  nvm debug <file.ng>    Launch interactive CLI debugger\n"
@@ -371,7 +372,22 @@ int main(int argc, char* argv[]) {
 
         if (arg1 == "check") {
             std::string targetPath;
-            if (argc == 2) {
+            if (arg1 == "--profile" && argc == 3) {
+            std::string srcPath = argv[2];
+            setScriptDirFromPath(srcPath);
+            std::string source = readFileText(srcPath);
+            naag::Lexer lexer(source);
+            auto tokens = lexer.tokenize();
+            naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
+            naag::BytecodeChunk chunk = compiler.compile();
+            naag::NVM vm;
+            vm.setProfilingEnabled(true);
+            vm.execute(chunk);
+            vm.printProfileReport();
+            return 0;
+        }
+
+        if (argc == 2) {
                 std::filesystem::path cwd = std::filesystem::current_path();
                 naag::ProjectManifest m = naag::loadProjectManifest(cwd.string());
                 targetPath = (cwd / m.entry).string();
@@ -401,7 +417,7 @@ int main(int argc, char* argv[]) {
 
         if (arg1 == "pkg") {
             if (argc < 3) {
-                std::cerr << "Error: Usage: nvm pkg <init|add|remove|install|list|verify> [args]\n";
+                std::cerr << "Error: Usage: nvm pkg <init|add|remove|install|list|verify|search|info|publish|owner|login|logout> [args]\n";
                 return 1;
             }
             std::string sub = argv[2];
@@ -419,14 +435,48 @@ int main(int argc, char* argv[]) {
             }
             if (sub == "remove" && argc == 4) return naag::pkgRemove(cwd, argv[3]);
             if (sub == "install" && argc == 3) return naag::pkgInstall(cwd);
+            if (sub == "install" && argc == 4) return naag::pkgInstallRemote(cwd, argv[3]);
             if (sub == "list" && argc == 3) return naag::pkgList(cwd);
             if (sub == "verify" && argc == 3) return naag::pkgVerify(cwd);
+            if (sub == "search" && argc == 4) return naag::pkgSearch(argv[3]);
+            if (sub == "info" && argc == 4) return naag::pkgInfo(argv[3]);
+            if (sub == "publish") {
+                std::vector<std::string> extra;
+                for (int i = 3; i < argc; ++i) extra.emplace_back(argv[i]);
+                return naag::pkgPublish(cwd, extra);
+            }
+            if (sub == "owner" && argc >= 5) {
+                std::vector<std::string> args;
+                for (int i = 3; i < argc; ++i) args.emplace_back(argv[i]);
+                return naag::pkgOwner(args);
+            }
+            if (sub == "login") {
+                std::vector<std::string> args;
+                for (int i = 3; i < argc; ++i) args.emplace_back(argv[i]);
+                return naag::pkgLogin(args);
+            }
+            if (sub == "logout" && argc == 3) return naag::pkgLogout();
             std::cerr << "Error: Invalid 'nvm pkg' subcommand or arguments.\n";
             return 1;
         }
 
         if (arg1 == "run") {
-            if (argc == 2) {
+            if (arg1 == "--profile" && argc == 3) {
+            std::string srcPath = argv[2];
+            setScriptDirFromPath(srcPath);
+            std::string source = readFileText(srcPath);
+            naag::Lexer lexer(source);
+            auto tokens = lexer.tokenize();
+            naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
+            naag::BytecodeChunk chunk = compiler.compile();
+            naag::NVM vm;
+            vm.setProfilingEnabled(true);
+            vm.execute(chunk);
+            vm.printProfileReport();
+            return 0;
+        }
+
+        if (argc == 2) {
                 std::filesystem::path cwd = std::filesystem::current_path();
                 naag::ProjectManifest m = naag::loadProjectManifest(cwd.string());
                 std::filesystem::path entryPath = cwd / m.entry;
@@ -458,6 +508,21 @@ int main(int argc, char* argv[]) {
             naag::BytecodeChunk chunk = naag::Serializer::readFromFile(ngcPath);
             naag::NVM vm;
             vm.execute(chunk);
+            return 0;
+        }
+
+        if (arg1 == "--profile" && argc == 3) {
+            std::string srcPath = argv[2];
+            setScriptDirFromPath(srcPath);
+            std::string source = readFileText(srcPath);
+            naag::Lexer lexer(source);
+            auto tokens = lexer.tokenize();
+            naag::Compiler compiler(std::move(tokens), naag::StdLib::getScriptDir());
+            naag::BytecodeChunk chunk = compiler.compile();
+            naag::NVM vm;
+            vm.setProfilingEnabled(true);
+            vm.execute(chunk);
+            vm.printProfileReport();
             return 0;
         }
 

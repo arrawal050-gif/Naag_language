@@ -21,6 +21,43 @@ private:
     size_t tryDepth = 0;
   };
 
+  enum class TypeKind { ANY, NUMBER, TEXT, BOOL, KHALI, LIST, DICT };
+
+  struct NaagType {
+    TypeKind kind = TypeKind::ANY;
+    TypeKind elemKind = TypeKind::ANY;
+    bool nullable = false;
+    bool mixedList = false;
+
+    std::string toString() const {
+      std::string s = "any";
+      switch (kind) {
+      case TypeKind::NUMBER: s = "number"; break;
+      case TypeKind::TEXT: s = "text"; break;
+      case TypeKind::BOOL: s = "bool"; break;
+      case TypeKind::KHALI: s = "khali"; break;
+      case TypeKind::DICT: s = "dict"; break;
+      case TypeKind::LIST:
+        s = "list";
+        if (elemKind != TypeKind::ANY) {
+          NaagType sub{elemKind, TypeKind::ANY, false};
+          s += "<" + sub.toString() + ">";
+        }
+        break;
+      case TypeKind::ANY: s = "any"; break;
+      }
+      if (nullable && kind != TypeKind::ANY && kind != TypeKind::KHALI) {
+        s += "?";
+      }
+      return s;
+    }
+  };
+
+  struct FunctionSig {
+    std::vector<NaagType> paramTypes;
+    NaagType returnType;
+  };
+
   std::vector<Token> tokens_;
   size_t pos_ = 0;
   std::string sourceDir_;
@@ -28,16 +65,24 @@ private:
   std::vector<Instruction> *currentCode_ = nullptr;
   std::vector<LoopContext> loopStack_;
   std::unordered_map<std::string, uint32_t> functionMap_;
+  std::unordered_map<std::string, FunctionSig> functionSigs_;
+  std::unordered_map<std::string, NaagType> declaredVarTypes_;
+  std::unordered_map<std::string, NaagType> inferredVarTypes_;
   std::unordered_map<std::string, int> nativeMap_;
   std::vector<std::string> activeImportStack_;
   std::unordered_map<std::string, bool> loadedSourceModules_;
   bool inFunction_ = false;
+  NaagType currentReturnType_;
+  NaagType lastExprType_;
   int forEachCounter_ = 0;
   int moduleInitCounter_ = 0;
   size_t tryDepth_ = 0;
   size_t funcTryBase_ = 0;
 
+  NaagType parseTypeAnnotation();
+  bool isTypeCompatible(const NaagType &expected, const NaagType &actual) const;
   void compileSourceModule(const std::string &modulePath, int line);
+  void optimizeCodeBlock(std::vector<Instruction> &code);
 
   bool isAtEnd() const;
   const Token &peek() const;

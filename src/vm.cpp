@@ -1,4 +1,5 @@
 #include "vm.hpp"
+#include "platform.hpp"
 #include "stdlib.hpp"
 
 #include <algorithm>
@@ -63,9 +64,12 @@ void NVM::removeBreakpoint(int line) {
 
 void NVM::execute(const BytecodeChunk& chunk, bool resetState) {
     stack_.clear();
+    stack_.reserve(256);
     tryHandlers_.clear();
     lastDebugLine_ = -1;
     stopRequested_ = false;
+    totalInstructions_ = 0;
+    fnCallCounts_.clear();
     if (resetState || frames_.empty()) {
         frames_.clear();
         loadedModules_.clear();
@@ -80,6 +84,21 @@ void NVM::execute(const BytecodeChunk& chunk, bool resetState) {
                                              const std::vector<Value>& args,
                                              int line) -> Value {
         return invokeFunction(chunk, fnName, args, line);
+    });
+    StdLib::setTaskSpawner([this, chunkCopy = chunk](
+                               const std::string& fnName,
+                               const std::vector<Value>& args,
+                               int line,
+                               const std::atomic<bool>* cancelFlag) -> Value {
+        // Snapshot loadedModules_ on caller thread before spawning worker thread
+        std::unordered_set<std::string> modsSnap = loadedModules_;
+        return [chunkCopy, modsSnap, fnName, args, line, cancelFlag]() -> Value {
+            NVM worker;
+            worker.loadedModules_ = modsSnap;
+            worker.frames_.push_back(CallFrame{&chunkCopy.code, 0, {}, "<task_root>"});
+            worker.setExternalCancelFlag(cancelFlag);
+            return worker.invokeFunction(chunkCopy, fnName, args, line);
+        }();
     });
 
     runUntilDepth(chunk, 0);
@@ -149,6 +168,13 @@ void NVM::runUntilDepth(const BytecodeChunk& chunk, size_t stopDepth) {
         }
 
         ++frame.ip;
+        if (profilingEnabled_) {
+            ++totalInstructions_;
+        }
+
+        if (cancelFlag_ && cancelFlag_->load(std::memory_order_relaxed)) {
+            runtimeError(line, "Task cancelled.");
+        }
 
         if (stack_.size() >= kMaxStackSize) {
             runtimeError(line, "VM operand stack limit exceeded.");
@@ -478,6 +504,9 @@ void NVM::runUntilDepth(const BytecodeChunk& chunk, size_t stopDepth) {
                                            std::to_string(kMaxCallDepth) + ").");
                     }
                     const FunctionInfo& fn = chunk.functions[instr.operand];
+                    if (profilingEnabled_) {
+                        ++fnCallCounts_[fn.name];
+                    }
                     std::vector<Value> args(fn.arity);
                     for (size_t i = fn.arity; i > 0; --i) {
                         args[i - 1] = pop(line);
@@ -671,11 +700,7 @@ void NVM::runUntilDepth(const BytecodeChunk& chunk, size_t stopDepth) {
                     break;
                 }
                 case OpCode::OP_CLEAR_SCREEN: {
-#ifdef _WIN32
-                    std::system("cls");
-#else
-                    std::cout << "\033[2J\033[H" << std::flush;
-#endif
+                    platform::clearConsole();
                     stack_.emplace_back(nullptr);
                     break;
                 }
@@ -717,6 +742,14 @@ void NVM::runUntilDepth(const BytecodeChunk& chunk, size_t stopDepth) {
                 throw;
             }
         }
+    }
+}
+
+void NVM::printProfileReport() const {
+    std::cout << "[NVM Profile] instructions=" << totalInstructions_
+              << " functions_called=" << fnCallCounts_.size() << "\n";
+    for (const auto& kv : fnCallCounts_) {
+        std::cout << "  " << kv.first << ": " << kv.second << " call(s)\n";
     }
 }
 

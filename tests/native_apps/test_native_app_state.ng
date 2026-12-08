@@ -1,0 +1,11 @@
+shuru {
+    lao "game"
+    game_window(800, 600, "Naag Native App Test", "#181818")
+    player_banao(50, 400, 32, 48, "#ff4d1c")
+    gravity_lagao(0.8, -12.0)
+    platform_banao(0, 550, 800, 50, "#239b56")
+    coin_banao(200, 500, 14)
+    enemy_banao(400, 510, 30, 40, 2, 150)
+    camera_follow(sahi)
+    dikha("native_app_state_ok")
+} khatam

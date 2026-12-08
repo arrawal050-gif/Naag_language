@@ -1,0 +1,10 @@
+shuru {
+    arr = []
+    i = 0
+    jab_tak i < 5000 {
+        jodo(arr, i * 2)
+        i = i + 1
+    }
+    d = {"count": lambai(arr)}
+    dikha(d["count"])
+} khatam

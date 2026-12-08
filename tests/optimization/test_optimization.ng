@@ -1,0 +1,7 @@
+kaam add_folded(x) {
+    wapas x + (10 * 20 - 50) + (-5)
+}
+shuru {
+    dikha(add_folded(55))
+    dikha(100 / 4 + 3 * 5)
+} khatam

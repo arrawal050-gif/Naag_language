@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>N.A.A.G. — Native, Accessible, Adaptive, General-purpose Language</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="visually-hidden skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#home">
+        <span class="brand-badge">N.A.A.G.</span>
+        <span>A.R. Labs</span>
+      </a>
+      <nav class="primary-nav" aria-label="Primary">
+        <a href="#home" aria-current="page">Home</a>
+        <a href="#download">Download</a>
+        <a href="#get-started">Get Started</a>
+        <a href="#docs">Docs &amp; Syntax</a>
+        <a href="#stdlib">StdLib</a>
+        <a href="#registry">Registry</a>
+        <a href="#tooling">Studio &amp; VS Code</a>
+        <a href="#playground">Playground</a>
+        <a href="#security">Security</a>
+        <a href="#community">Community</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section id="home" class="hero page-section">
+      <p class="tagline">Code Naturally. Build Limitlessly. · C++17 Native Compiler + Stack-Based NVM</p>
+      <h1>N.A.A.G. Programming Language</h1>
+      <p class="lead">
+        Native, Accessible, Adaptive, General-purpose. A Hinglish-first compiled programming language
+        with its own compiler, little-endian <code>.ngc</code> bytecode, standalone NVM virtual machine,
+        optional static typing, controlled C ABI FFI, and isolated worker-VM concurrency.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#download">Download v1.0.0-rc.1</a>
+        <a class="btn" href="#playground">Try Playground</a>
+        <a class="btn" href="../Doc/LANGUAGE_SPEC.md">Language Spec</a>
+      </div>
+    </section>
+
+    <section id="download" class="page-section">
+      <h2>Official Downloads &amp; Platform Availability</h2>
+      <p>Only verified, actually built artifacts are listed below. Checksums are published in <code>release/SHA256SUMS.txt</code>.</p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Platform</th>
+            <th scope="col">Artifact / Method</th>
+            <th scope="col">Status</th>
+            <th scope="col">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Windows x64</td>
+            <td><code>release/NaagSetup-1.0.0-win64.exe</code> &amp; portable ZIP</td>
+            <td>Built &amp; Verified locally</td>
+            <td>Includes <code>nvm.exe</code>, <code>naag_idle.exe</code> (Naag Studio), docs, examples</td>
+          </tr>
+          <tr>
+            <td>Linux x86_64</td>
+            <td>Build from source via CMake/Ninja or <code>g++ -std=c++17</code></td>
+            <td>CI-defined (awaiting push)</td>
+            <td>CLI/VM/FFI/Concurrency supported; native GUI (<code>game</code>) deferred</td>
+          </tr>
+          <tr>
+            <td>macOS</td>
+            <td>Build from source via CMake/Ninja or <code>clang++ -std=c++17</code></td>
+            <td>CI-defined (awaiting push)</td>
+            <td>CLI/VM/FFI/Concurrency supported; Cocoa GUI (<code>game</code>) deferred</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="get-started" class="page-section">
+      <h2>Get Started</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>1. Create a Project</h3>
+          <pre><code>nvm init hello_naag
+cd hello_naag
+nvm check src/main.ng
+nvm run</code></pre>
+        </article>
+        <article class="card">
+          <h3>2. Compile Bytecode</h3>
+          <pre><code>nvm compile src/main.ng
+nvm run src/main.ngc
+nvm --profile src/main.ng</code></pre>
+        </article>
+        <article class="card">
+          <h3>3. Install Signed Packages</h3>
+          <pre><code>nvm pkg search math
+nvm pkg install @arlabs/math_utils
+nvm pkg verify</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section id="docs" class="page-section">
+      <h2>Language Documentation &amp; Syntax Reference</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Core Syntax</h3>
+          <pre><code><span class="cmt">// Hinglish-first native syntax</span>
+<span class="kw">kaam</span> jodo_num(a: number, b: number) -&gt; number {
+  <span class="kw">wapas</span> a + b
+}
+
+<span class="kw">shuru</span> {
+  items: list&lt;number&gt; = [10, 20, 30]
+  <span class="kw">har_ek</span> x <span class="kw">in</span> items {
+    <span class="kw">dikha</span>(jodo_num(x, 5))
+  }
+} <span class="kw">khatam</span></code></pre>
+        </article>
+        <article class="card">
+          <h3>Governance &amp; Specs</h3>
+          <ul>
+            <li><a href="../Doc/LANGUAGE_SPEC.md">Official Language Specification</a></li>
+            <li><a href="../Doc/VERSIONING.md">Versioning &amp; Bytecode Compatibility</a></li>
+            <li><a href="../Doc/REGISTRY_PROTOCOL.md">Registry API v1 &amp; Trust Model</a></li>
+            <li><a href="../Doc/RELEASE_POLICY.md">Release Policy &amp; 1.0 Checklist</a></li>
+            <li><a href="../Doc/SUPPORT_POLICY.md">Platform Support &amp; Zero-Telemetry Policy</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="stdlib" class="page-section">
+      <h2>Standard Library Modules</h2>
+      <div class="grid">
+        <article class="card"><h3>Core &amp; Data</h3><p><code>math_box</code>, <code>text_box</code>, <code>file_box</code>, <code>table</code> (CSV), <code>json_box</code></p></article>
+        <article class="card"><h3>Web &amp; System</h3><p><code>web</code> (HTTP server &amp; client), <code>system</code>, <code>awaz</code>, <code>hardware</code> (serial)</p></article>
+        <article class="card"><h3>Systems &amp; AI</h3><p><code>ffi_box</code> (C ABI), <code>task_box</code> (isolated VM workers), <code>ml_box</code>, <code>ai_box</code></p></article>
+      </div>
+    </section>
+
+    <section id="registry" class="page-section">
+      <h2>Secure Package Registry</h2>
+      <p>
+        N.A.A.G. supports scoped namespaces (e.g. <code>@arlabs/math_utils</code>), SHA-256 archive digests,
+        Ed25519 publisher signatures, key revocation, and <code>naag-lock.json</code> v2 (with full v1 backward compatibility).
+      </p>
+      <pre><code>python registry/naag_registry.py --data-dir ./reg_data --port 8787</code></pre>
+    </section>
+
+    <section id="tooling" class="page-section">
+      <h2>Naag Studio &amp; VS Code Extension</h2>
+      <p>
+        <strong>Naag Studio (<code>naag_idle.exe</code>)</strong> provides a native Win32 dark-mode IDE with syntax highlighting,
+        file sidebar, and integrated terminal. Cross-platform editors can use <code>vscode-naag/</code> with DAP debugging
+        (<code>nvm --dap</code>) and snippets.
+      </p>
+    </section>
+
+    <section id="playground" class="page-section">
+      <h2>Interactive Sandbox Playground</h2>
+      <p>
+        Executes inside an isolated sandbox (no host filesystem, no <code>ffi_box</code>, no network, no <code>system</code> calls,
+        2.5s timeout, 16 KB output cap). Start locally with <code>python playground/sandbox_server.py</code>.
+      </p>
+      <div class="pg-toolbar">
+        <label for="pg-example">Example:</label>
+        <select id="pg-example">
+          <option value="hello">Hello World</option>
+          <option value="variables">Variables &amp; Static Types</option>
+          <option value="conditions">Conditions (agar / nahi_to / warna)</option>
+          <option value="loops">Loops (har_ek)</option>
+          <option value="functions">Functions (kaam / wapas)</option>
+          <option value="exceptions">Exceptions (try / pakdo)</option>
+          <option value="json">JSON (json_box)</option>
+          <option value="concurrency">Concurrency (task_box)</option>
+        </select>
+        <button id="pg-run" class="btn btn-primary" type="button">Run</button>
+        <button id="pg-compile" class="btn" type="button">Check / Compile</button>
+        <button id="pg-reset" class="btn" type="button">Reset</button>
+      </div>
+      <div class="playground-wrap">
+        <div>
+          <label for="pg-editor" class="visually-hidden">N.A.A.G. Source Editor</label>
+          <textarea id="pg-editor" spellcheck="false"></textarea>
+        </div>
+        <pre id="pg-output" aria-live="polite">Ready.</pre>
+      </div>
+    </section>
+
+    <section id="security" class="page-section">
+      <h2>Security &amp; Trust Model</h2>
+      <p>
+        N.A.A.G. separates content integrity (SHA-256), publisher authenticity (Ed25519 signatures), and runtime safety.
+        Read <a href="../Doc/SECURITY.md">SECURITY.md</a> for vulnerability disclosure and bytecode/FFI protections.
+      </p>
+    </section>
+
+    <section id="community" class="page-section">
+      <h2>Community, RFCs &amp; Roadmap</h2>
+      <ul>
+        <li><a href="../Doc/CONTRIBUTING.md">Contributing Guidelines</a></li>
+        <li><a href="../Doc/CODE_OF_CONDUCT.md">Code of Conduct</a></li>
+        <li><a href="../Doc/RFC_PROCESS.md">RFC Governance Process</a></li>
+        <li><strong>Changelog:</strong> Phase 1 (Reliability) → Phase 2 (Ecosystem) → Phase 3 (Typing/FFI/Concurrency/LE Bytecode) → Phase 4 (Registry, Portal, Playground, Distribution)</li>
+        <li><strong>Roadmap:</strong> Remote public registry hosting, WebAssembly <code>nvm.wasm</code> build, Linux/macOS native GUI backends.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>N.A.A.G. — A.R. Labs · Developed by Anuj Rawal · Zero Telemetry by Default</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
