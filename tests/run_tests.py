@@ -1051,6 +1051,158 @@ def test_phase4_distribution_and_community(tmp):
             check("clean_uninstall_ok", not os.path.exists(clean_dir), "")
 
 
+def test_phase5_hinglish_first(tmp):
+    print("\n=== 4j. Milestone 5.0 Hinglish-First Syntax & Studio UI ===")
+    # 1. Introductory Hinglish-first program (maan_lo, dikhao, agar..toh..warna..khatam, brace-free shuru..khatam)
+    p_intro = os.path.join(tmp, "m5_intro.ng")
+    open(p_intro, "w", encoding="utf-8").write(
+        'shuru\n'
+        '    maan_lo naam = "Anuj"\n'
+        '    dikhao "Namaste " + naam\n'
+        '    maan_lo umar = 20\n'
+        '    agar umar >= 18 toh\n'
+        '        dikhao "Aap vote kar sakte ho"\n'
+        '    warna\n'
+        '        dikhao "Aap abhi chhote ho"\n'
+        '    khatam\n'
+        '    dikhao (2 + 3) * 4\n'
+        '    dikhao "Unicode: Namaste N.A.A.G. \u0928\u092e\u0938\u094d\u0924\u0947"\n'
+        'khatam\n'
+    )
+    r_intro = run_cmd([p_intro])
+    out_intro = r_intro.stdout.decode("utf-8", "replace")
+    check(
+        "m5_hinglish_intro_and_paren_optional",
+        r_intro.returncode == 0
+        and "Namaste Anuj" in out_intro
+        and "Aap vote kar sakte ho" in out_intro
+        and "20" in out_intro
+        and "\u0928\u092e\u0938\u094d\u0924\u0947" in out_intro,
+        r_intro.stderr.decode("utf-8", "replace"),
+    )
+
+    # 2. pucho alias with piped input
+    p_pucho = os.path.join(tmp, "m5_pucho.ng")
+    open(p_pucho, "w", encoding="utf-8").write(
+        'shuru\n'
+        '    maan_lo naam = pucho("Naam?")\n'
+        '    dikhao "Welcome " + naam\n'
+        'khatam\n'
+    )
+    r_pucho = run_cmd([p_pucho], input_text=b"Anuj\n")
+    check("m5_pucho_alias", r_pucho.returncode == 0 and "Welcome Anuj" in r_pucho.stdout.decode("utf-8", "replace"), "")
+
+    # 3. Nested brace-free loops, functions, koshish/pakdo, rok_do, aage_badho, and mixed braces
+    p_nest = os.path.join(tmp, "m5_nested_mixed.ng")
+    open(p_nest, "w", encoding="utf-8").write(
+        'kaam add_pair(a: number, b: number) -> number\n'
+        '    wapas a + b\n'
+        'khatam\n'
+        'kaam legacy_double(n) {\n'
+        '    wapas n * 2\n'
+        '}\n'
+        'shuru\n'
+        '    maan_lo sum = 0\n'
+        '    maan_lo i = 0\n'
+        '    jab_tak i < 6 toh\n'
+        '        i = i + 1\n'
+        '        agar i == 2 toh\n'
+        '            aage_badho\n'
+        '        nahi_to i == 5 toh\n'
+        '            rok_do\n'
+        '        warna\n'
+        '            sum = add_pair(sum, i)\n'
+        '        khatam\n'
+        '    khatam\n'
+        '    agar sum == 8 {\n'
+        '        dikha("legacy_ok:" + text(legacy_double(sum)))\n'
+        '    }\n'
+        '    dikhao "sum:" + text(sum)\n'
+        '    koshish\n'
+        '        maan_lo z = 10 / 0\n'
+        '    pakdo err\n'
+        '        dikhao "caught:" + text(err)\n'
+        '    khatam\n'
+        'khatam\n'
+    )
+    r_nest = run_cmd([p_nest])
+    out_nest = r_nest.stdout.decode("utf-8", "replace")
+    check("m5_nested_mixed_aliases", r_nest.returncode == 0 and "sum:8" in out_nest and "legacy_ok:16" in out_nest and "caught:" in out_nest, r_nest.stderr.decode("utf-8", "replace"))
+
+    # 4. Example 10_hinglish_first_demo.ng
+    r_ex10 = run_cmd([os.path.join(ROOT, "examples", "10_hinglish_first_demo.ng")])
+    out_ex10 = r_ex10.stdout.decode("utf-8", "replace")
+    check("m5_example_10_hinglish", r_ex10.returncode == 0 and "Loop sum = 8" in out_ex10, r_ex10.stderr.decode("utf-8", "replace"))
+
+    # 5. Conversational Hinglish diagnostics + malformed & keyword collision rejections
+    p_undef = os.path.join(tmp, "m5_undef.ng")
+    open(p_undef, "w", encoding="utf-8").write("shuru\n dikhao umar\nkhatam\n")
+    r_undef = run_cmd([p_undef])
+    err_undef = r_undef.stderr.decode("utf-8", "replace")
+    check("m5_diag_undef_hinglish", r_undef.returncode != 0 and "maan_lo" in err_undef and "Technical:" in err_undef, err_undef)
+
+    p_type = os.path.join(tmp, "m5_type.ng")
+    open(p_type, "w", encoding="utf-8").write('shuru\n maan_lo x: number = "abc"\nkhatam\n')
+    r_type = run_cmd([p_type])
+    err_type = r_type.stderr.decode("utf-8", "replace")
+    check("m5_diag_type_hinglish", r_type.returncode != 0 and "chahiye tha" in err_type and "Type error" in err_type, err_type)
+
+    neg_m5 = [
+        ("m5_reject_empty_dikhao", "shuru\n dikhao\n maan_lo x = 1\nkhatam\n"),
+        ("m5_reject_unclosed_toh", "shuru\n agar 1 == 1 toh\n dikhao 1\n"),
+        ("m5_reject_keyword_collision", "shuru\n maan_lo toh = 5\nkhatam\n"),
+        ("m5_reject_bad_maan_lo", "shuru\n maan_lo 123 = 5\nkhatam\n"),
+        ("m501_reject_extra_khatam", "shuru\n dikhao 1\nkhatam\nkhatam\n"),
+        ("m501_reject_misplaced_toh", "shuru\n toh\nkhatam\n"),
+        ("m501_reject_misplaced_warna", "shuru\n warna\nkhatam\n"),
+        ("m501_reject_misplaced_pakdo", "shuru\n pakdo e\nkhatam\n"),
+        ("m501_reject_nested_missing_khatam", "shuru\n agar 1 == 1 toh\n jab_tak galat toh\n dikhao 1\n khatam\n"),
+    ]
+    for name, src in neg_m5:
+        fp = os.path.join(tmp, f"{name}.ng")
+        open(fp, "w", encoding="utf-8").write(src)
+        rn = run_cmd([fp])
+        check(name, rn.returncode != 0, "")
+
+    # 5b. Milestone 5.0.1 paren-optional pucho & newline expression isolation & nested imports
+    p_pu2 = os.path.join(tmp, "m501_pucho_noparen.ng")
+    open(p_pu2, "w", encoding="utf-8").write(
+        'shuru\n'
+        '    maan_lo naam = pucho "Naam?"\n'
+        '    dikhao "Hi " + naam\n'
+        '    agar pucho "Code?" == "ok" toh\n'
+        '        dikhao "PASS_CMP"\n'
+        '    khatam\n'
+        'khatam\n'
+    )
+    r_pu2 = run_cmd([p_pu2], input_text=b"Anuj\nok\n")
+    out_pu2 = r_pu2.stdout.decode("utf-8", "replace")
+    check("m501_pucho_paren_optional", r_pu2.returncode == 0 and "Hi Anuj" in out_pu2 and "PASS_CMP" in out_pu2, r_pu2.stderr.decode("utf-8", "replace"))
+
+    p_nl = os.path.join(tmp, "m501_newline_iso.ng")
+    open(p_nl, "w", encoding="utf-8").write(
+        'shuru\n'
+        '    lao "math_box"\n'
+        '    maan_lo items = [10, 20]\n'
+        '    dikhao items[1]\n'
+        '    [1, 2]\n'
+        '    dikhao "after_list:" + text(total(items))\n'
+        'khatam\n'
+    )
+    r_nl = run_cmd([p_nl])
+    out_nl = r_nl.stdout.decode("utf-8", "replace")
+    check("m501_newline_expr_isolation", r_nl.returncode == 0 and "20" in out_nl and "after_list:30" in out_nl, r_nl.stderr.decode("utf-8", "replace"))
+
+    # 6. Naag Studio Roman Hinglish UI labels check
+    studio_src = open(os.path.join(ROOT, "src", "naag_idle.cpp"), "r", encoding="utf-8").read()
+    required_labels = [
+        "Naya Program", "Program Chalao", "Save Karo", "Debug Karo",
+        "GALTIYAN", "OUTPUT DEKHO", "Examples", "Seekhna Shuru Karo", "Code Samjho",
+    ]
+    missing_lbl = [l for l in required_labels if l not in studio_src]
+    check("m5_studio_hinglish_labels", len(missing_lbl) == 0, str(missing_lbl))
+
+
 def test_examples():
     print("\n=== 5. Existing Examples ===")
     for ex in ["01_basics.ng", "02_logic_loops.ng", "03_functions_lists.ng", "07_ai_ml_demo.ng", "08_kids_easy_mode.ng", "09_full_power_demo.ng"]:
@@ -1086,6 +1238,7 @@ def main():
         test_phase4_registry(tmp)
         test_phase4_website_and_playground()
         test_phase4_distribution_and_community(tmp)
+        test_phase5_hinglish_first(tmp)
         test_examples()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -1,16 +1,18 @@
 # N.A.A.G. Developer Tutorials
 
-## 1. Beginner: Hello World & Control Flow
+## 1. Beginner: Hello World & Control Flow (Roman Hinglish)
 ```naag
-shuru {
-  naam = "Anuj"
-  marks = 85
-  agar marks >= 80 {
-    dikha("Shabash " + naam + "!")
-  } warna {
-    dikha("Keep going!")
-  }
-} khatam
+shuru
+  maan_lo naam = "Anuj"
+  dikhao "Namaste " + naam
+
+  maan_lo umar = 20
+  agar umar >= 18 toh
+    dikhao "Aap vote kar sakte ho"
+  warna
+    dikhao "Aap abhi chhote ho"
+  khatam
+khatam
 ```
 
 ## 2. Optional Static Typing (`nvm check`)

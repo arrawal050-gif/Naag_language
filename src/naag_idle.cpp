@@ -56,6 +56,7 @@ constexpr int IDM_HELP_DOCS         = 4001;
 constexpr int IDM_HELP_EX_MARIO     = 4002;
 constexpr int IDM_HELP_EX_WEB       = 4003;
 constexpr int IDM_HELP_ABOUT        = 4004;
+constexpr int IDM_HELP_LANG_TOGGLE  = 4005;
 
 constexpr int IDC_SIDEBAR_HDR       = 5001;
 constexpr int IDC_SIDEBAR_LIST      = 5002;
@@ -1269,18 +1270,21 @@ void loadBuiltInExample(const char* relName) {
     MessageBoxA(g_mainWnd, (std::string("Example not found: ") + relName).c_str(), "Naag Studio", MB_OK | MB_ICONWARNING);
 }
 
+HMENU createStudioMenu();
+bool g_hinglishUi = true;
+
 HMENU createStudioMenu() {
     HMENU hBar = CreateMenu();
 
     HMENU hFile = CreatePopupMenu();
-    AppendMenuA(hFile, MF_STRING, IDM_FILE_NEW, "New File\tCtrl+N");
-    AppendMenuA(hFile, MF_STRING, IDM_FILE_OPEN, "Open .ng File...\tCtrl+O");
-    AppendMenuA(hFile, MF_STRING, IDM_FILE_SAVE, "Save\tCtrl+S");
-    AppendMenuA(hFile, MF_STRING, IDM_FILE_SAVEAS, "Save As...");
-    AppendMenuA(hFile, MF_STRING, IDM_FILE_CLOSE_TAB, "Close Tab\tCtrl+W");
+    AppendMenuA(hFile, MF_STRING, IDM_FILE_NEW, g_hinglishUi ? "Naya Program\tCtrl+N" : "New File\tCtrl+N");
+    AppendMenuA(hFile, MF_STRING, IDM_FILE_OPEN, g_hinglishUi ? "File Kholo (.ng)...\tCtrl+O" : "Open .ng File...\tCtrl+O");
+    AppendMenuA(hFile, MF_STRING, IDM_FILE_SAVE, g_hinglishUi ? "Save Karo\tCtrl+S" : "Save\tCtrl+S");
+    AppendMenuA(hFile, MF_STRING, IDM_FILE_SAVEAS, g_hinglishUi ? "Naye Naam Se Save Karo..." : "Save As...");
+    AppendMenuA(hFile, MF_STRING, IDM_FILE_CLOSE_TAB, g_hinglishUi ? "Tab Band Karo\tCtrl+W" : "Close Tab\tCtrl+W");
     AppendMenuA(hFile, MF_SEPARATOR, 0, nullptr);
-    AppendMenuA(hFile, MF_STRING, IDM_FILE_EXIT, "Exit\tAlt+F4");
-    AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hFile), "&File");
+    AppendMenuA(hFile, MF_STRING, IDM_FILE_EXIT, g_hinglishUi ? "Bahar Niklo\tAlt+F4" : "Exit\tAlt+F4");
+    AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hFile), g_hinglishUi ? "&File" : "&File");
 
     HMENU hEdit = CreatePopupMenu();
     AppendMenuA(hEdit, MF_STRING, IDM_EDIT_UNDO, "Undo\tCtrl+Z");
@@ -1289,38 +1293,39 @@ HMENU createStudioMenu() {
     AppendMenuA(hEdit, MF_STRING, IDM_EDIT_COPY, "Copy\tCtrl+C");
     AppendMenuA(hEdit, MF_STRING, IDM_EDIT_PASTE, "Paste\tCtrl+V");
     AppendMenuA(hEdit, MF_SEPARATOR, 0, nullptr);
-    AppendMenuA(hEdit, MF_STRING, IDM_EDIT_FIND, "Find...\tCtrl+F");
-    AppendMenuA(hEdit, MF_STRING, IDM_EDIT_GOTO, "Go To Line...\tCtrl+G");
-    AppendMenuA(hEdit, MF_STRING, IDM_EDIT_AUTOCOMPLETE, "Trigger Autocomplete\tCtrl+Space");
+    AppendMenuA(hEdit, MF_STRING, IDM_EDIT_FIND, g_hinglishUi ? "Dhundo...\tCtrl+F" : "Find...\tCtrl+F");
+    AppendMenuA(hEdit, MF_STRING, IDM_EDIT_GOTO, g_hinglishUi ? "Line Par Jao...\tCtrl+G" : "Go To Line...\tCtrl+G");
+    AppendMenuA(hEdit, MF_STRING, IDM_EDIT_AUTOCOMPLETE, g_hinglishUi ? "Sujhaav (Autocomplete)\tCtrl+Space" : "Trigger Autocomplete\tCtrl+Space");
     AppendMenuA(hEdit, MF_SEPARATOR, 0, nullptr);
-    AppendMenuA(hEdit, MF_STRING, IDM_EDIT_SELALL, "Select All\tCtrl+A");
+    AppendMenuA(hEdit, MF_STRING, IDM_EDIT_SELALL, g_hinglishUi ? "Sab Select Karo\tCtrl+A" : "Select All\tCtrl+A");
     AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hEdit), "&Edit");
 
     HMENU hRun = CreatePopupMenu();
-    AppendMenuA(hRun, MF_STRING, IDM_RUN_CODE, "Run Code\tF5");
-    AppendMenuA(hRun, MF_STRING, IDM_RUN_CHECK, "Check Syntax\tF7");
-    AppendMenuA(hRun, MF_STRING, IDM_RUN_COMPILE, "Compile to .ngc\tCtrl+B");
-    AppendMenuA(hRun, MF_STRING, IDM_RUN_STOP, "Stop Execution\tShift+F5");
+    AppendMenuA(hRun, MF_STRING, IDM_RUN_CODE, g_hinglishUi ? "Program Chalao\tF5" : "Run Code\tF5");
+    AppendMenuA(hRun, MF_STRING, IDM_RUN_CHECK, g_hinglishUi ? "Code Samjho (Galtiyan Dekho)\tF7" : "Check Syntax\tF7");
+    AppendMenuA(hRun, MF_STRING, IDM_RUN_COMPILE, g_hinglishUi ? "Bytecode Banao (.ngc)\tCtrl+B" : "Compile to .ngc\tCtrl+B");
+    AppendMenuA(hRun, MF_STRING, IDM_RUN_STOP, g_hinglishUi ? "Program Roko\tShift+F5" : "Stop Execution\tShift+F5");
     AppendMenuA(hRun, MF_SEPARATOR, 0, nullptr);
-    AppendMenuA(hRun, MF_STRING, IDM_RUN_CLEAR, "Clear Terminal");
-    AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hRun), "&Run");
+    AppendMenuA(hRun, MF_STRING, IDM_RUN_CLEAR, g_hinglishUi ? "Output Saaf Karo" : "Clear Terminal");
+    AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hRun), g_hinglishUi ? "&Chalao" : "&Run");
 
     HMENU hDbg = CreatePopupMenu();
-    AppendMenuA(hDbg, MF_STRING, IDM_DBG_START_CONT, "Start / Continue Debugging\tF6");
-    AppendMenuA(hDbg, MF_STRING, IDM_DBG_TOGGLE_BP, "Toggle Breakpoint\tF9");
+    AppendMenuA(hDbg, MF_STRING, IDM_DBG_START_CONT, g_hinglishUi ? "Debug Karo / Aage Badho\tF6" : "Start / Continue Debugging\tF6");
+    AppendMenuA(hDbg, MF_STRING, IDM_DBG_TOGGLE_BP, g_hinglishUi ? "Breakpoint Lagao/Hatao\tF9" : "Toggle Breakpoint\tF9");
     AppendMenuA(hDbg, MF_STRING, IDM_DBG_STEP_OVER, "Step Over\tF10");
     AppendMenuA(hDbg, MF_STRING, IDM_DBG_STEP_INTO, "Step Into\tF11");
-    AppendMenuA(hDbg, MF_STRING, IDM_DBG_STOP, "Stop Debugging\tShift+F6");
-    AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hDbg), "&Debug");
+    AppendMenuA(hDbg, MF_STRING, IDM_DBG_STOP, g_hinglishUi ? "Debug Roko\tShift+F6" : "Stop Debugging\tShift+F6");
+    AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hDbg), g_hinglishUi ? "&Debug Karo" : "&Debug");
 
     HMENU hHelp = CreatePopupMenu();
-    AppendMenuA(hHelp, MF_STRING, IDM_HELP_DOCS, "Open Documentation");
+    AppendMenuA(hHelp, MF_STRING, IDM_HELP_DOCS, g_hinglishUi ? "Seekhna Shuru Karo (Docs)" : "Open Documentation");
     AppendMenuA(hHelp, MF_SEPARATOR, 0, nullptr);
-    AppendMenuA(hHelp, MF_STRING, IDM_HELP_EX_MARIO, "Load Example: 2D Mario Game");
-    AppendMenuA(hHelp, MF_STRING, IDM_HELP_EX_WEB, "Load Example: Web Server");
+    AppendMenuA(hHelp, MF_STRING, IDM_HELP_EX_MARIO, g_hinglishUi ? "Examples: 2D Mario Game" : "Load Example: 2D Mario Game");
+    AppendMenuA(hHelp, MF_STRING, IDM_HELP_EX_WEB, g_hinglishUi ? "Examples: Web Server" : "Load Example: Web Server");
     AppendMenuA(hHelp, MF_SEPARATOR, 0, nullptr);
+    AppendMenuA(hHelp, MF_STRING, IDM_HELP_LANG_TOGGLE, g_hinglishUi ? "Interface Language: English" : "Interface Language: Hinglish (Default)");
     AppendMenuA(hHelp, MF_STRING, IDM_HELP_ABOUT, "About Naag Studio 2.0");
-    AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hHelp), "&Help");
+    AppendMenuA(hBar, MF_POPUP, reinterpret_cast<UINT_PTR>(hHelp), g_hinglishUi ? "&Seekho / Help" : "&Help");
 
     return hBar;
 }
@@ -1406,11 +1411,11 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 220, 0, 340, 38, hwnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_TAB_BAR)), g_hInst, nullptr);
 
             g_btnRun = CreateWindowExA(
-                0, "BUTTON", "> Run (F5)",
+                0, "BUTTON", "> Chalao (F5)",
                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                 560, 5, 92, 28, hwnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_BTN_RUN)), g_hInst, nullptr);
             g_btnCheck = CreateWindowExA(
-                0, "BUTTON", "Check (F7)",
+                0, "BUTTON", "Samjho (F7)",
                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                 657, 5, 82, 28, hwnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_BTN_CHECK)), g_hInst, nullptr);
             g_btnCompile = CreateWindowExA(
@@ -1457,7 +1462,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             SendMessageA(g_acList, WM_SETFONT, reinterpret_cast<WPARAM>(g_codeFont), TRUE);
 
             g_termHdr = CreateWindowExA(
-                0, "STATIC", "  OUTPUT / DIAGNOSTICS / DAP TERMINAL - NVM v1.0.0",
+                0, "STATIC", "  OUTPUT DEKHO / GALTIYAN (DIAGNOSTICS) - NVM v1.0.0",
                 WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE,
                 220, 400, 600, 24, hwnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_TERM_HDR)), g_hInst, nullptr);
             SendMessageA(g_termHdr, WM_SETFONT, reinterpret_cast<WPARAM>(g_uiBoldFont), TRUE);
@@ -1621,6 +1626,20 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 case IDM_HELP_DOCS: openDocumentation(); return 0;
                 case IDM_HELP_EX_MARIO: loadBuiltInExample("06_mario_game.ng"); return 0;
                 case IDM_HELP_EX_WEB: loadBuiltInExample("04_csv_and_web.ng"); return 0;
+                case IDM_HELP_LANG_TOGGLE: {
+                    g_hinglishUi = !g_hinglishUi;
+                    HMENU oldMenu = GetMenu(hwnd);
+                    SetMenu(hwnd, createStudioMenu());
+                    if (oldMenu) DestroyMenu(oldMenu);
+                    DrawMenuBar(hwnd);
+                    SetWindowTextA(g_btnRun, g_hinglishUi ? "> Chalao (F5)" : "> Run (F5)");
+                    SetWindowTextA(g_btnCheck, g_hinglishUi ? "Samjho (F7)" : "Check (F7)");
+                    SetWindowTextA(g_termHdr, g_hinglishUi
+                        ? "  OUTPUT DEKHO / GALTIYAN (DIAGNOSTICS) - NVM v1.0.0"
+                        : "  OUTPUT / DIAGNOSTICS / DAP TERMINAL - NVM v1.0.0");
+                    InvalidateRect(hwnd, nullptr, TRUE);
+                    return 0;
+                }
                 case IDM_HELP_ABOUT:
                     MessageBoxA(hwnd,
                         "Naag Studio 2.0 — Official Naag IDE (NVM v1.0.0)\n\n"

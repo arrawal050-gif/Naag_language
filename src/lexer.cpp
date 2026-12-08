@@ -8,23 +8,26 @@ namespace naag {
 
 namespace {
 const std::unordered_map<std::string, TokenType> kKeywords = {
-    {"shuru", TokenType::SHURU},     {"khatam", TokenType::KHATAM},
-    {"dikha", TokenType::DIKHA},     {"puch", TokenType::PUCH},
-    {"number", TokenType::NUMBER},   {"text", TokenType::TEXT},
-    {"sahi", TokenType::SAHI},       {"galat", TokenType::GALAT},
-    {"khali", TokenType::KHALI},     {"and", TokenType::AND},
-    {"or", TokenType::OR},           {"not", TokenType::NOT},
-    {"agar", TokenType::AGAR},       {"nahi_to", TokenType::NAHI_TO},
-    {"warna", TokenType::WARNA},     {"jab_tak", TokenType::JAB_TAK},
-    {"bas_kar", TokenType::BAS_KAR}, {"agla", TokenType::AGLA},
-    {"kaam", TokenType::KAAM},       {"wapas", TokenType::WAPAS},
-    {"lambai", TokenType::LAMBAI},   {"jodo", TokenType::JODO},
-    {"lao", TokenType::LAO},         {"har_ek", TokenType::HAR_EK},
-    {"in", TokenType::IN},           {"try", TokenType::TRY},
-    {"pakdo", TokenType::PAKDO},     {"random_num", TokenType::RANDOM_NUM},
-    {"bar_bar", TokenType::BAR_BAR}, {"repeat", TokenType::BAR_BAR},
-    {"ruko", TokenType::RUKO},       {"saaf_karo", TokenType::SAAF_KARO},
-    {"sort_karo", TokenType::SORT_KARO}};
+    {"shuru", TokenType::SHURU},       {"khatam", TokenType::KHATAM},
+    {"maan_lo", TokenType::MAAN_LO},   {"dikha", TokenType::DIKHA},
+    {"dikhao", TokenType::DIKHA},      {"puch", TokenType::PUCH},
+    {"pucho", TokenType::PUCH},        {"number", TokenType::NUMBER},
+    {"text", TokenType::TEXT},         {"sahi", TokenType::SAHI},
+    {"galat", TokenType::GALAT},       {"khali", TokenType::KHALI},
+    {"and", TokenType::AND},           {"or", TokenType::OR},
+    {"not", TokenType::NOT},           {"agar", TokenType::AGAR},
+    {"toh", TokenType::TOH},           {"nahi_to", TokenType::NAHI_TO},
+    {"warna", TokenType::WARNA},       {"jab_tak", TokenType::JAB_TAK},
+    {"bas_kar", TokenType::BAS_KAR},   {"rok_do", TokenType::BAS_KAR},
+    {"agla", TokenType::AGLA},         {"aage_badho", TokenType::AGLA},
+    {"kaam", TokenType::KAAM},         {"wapas", TokenType::WAPAS},
+    {"lambai", TokenType::LAMBAI},     {"jodo", TokenType::JODO},
+    {"lao", TokenType::LAO},           {"har_ek", TokenType::HAR_EK},
+    {"in", TokenType::IN},             {"try", TokenType::TRY},
+    {"koshish", TokenType::TRY},       {"pakdo", TokenType::PAKDO},
+    {"random_num", TokenType::RANDOM_NUM}, {"bar_bar", TokenType::BAR_BAR},
+    {"repeat", TokenType::BAR_BAR},    {"ruko", TokenType::RUKO},
+    {"saaf_karo", TokenType::SAAF_KARO}, {"sort_karo", TokenType::SORT_KARO}};
 } // namespace
 
 Lexer::Lexer(std::string source) : source_(std::move(source)) {

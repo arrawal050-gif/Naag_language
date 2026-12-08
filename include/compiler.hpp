@@ -99,6 +99,10 @@ private:
 
   void parseProgram();
   void parseBlock();
+  void parseStatementsUntil(TokenType stop1,
+                            TokenType stop2 = TokenType::END_OF_FILE,
+                            TokenType stop3 = TokenType::END_OF_FILE);
+  bool parseFlexibleBlock(bool allowToh = true);
   void parseStatement();
   void parseImport();
   void parseFunctionDecl();

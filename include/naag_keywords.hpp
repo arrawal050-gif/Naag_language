@@ -8,15 +8,16 @@ namespace meta {
 
 inline const std::vector<std::string>& controlKeywords() {
     static const std::vector<std::string> k = {
-        "shuru", "khatam", "agar", "nahi_to", "warna", "jab_tak",
-        "har_ek", "in", "bas_kar", "agla", "kaam", "wapas", "try", "pakdo"
+        "shuru", "khatam", "maan_lo", "agar", "toh", "nahi_to", "warna", "jab_tak",
+        "har_ek", "in", "bas_kar", "rok_do", "agla", "aage_badho",
+        "kaam", "wapas", "try", "koshish", "pakdo"
     };
     return k;
 }
 
 inline const std::vector<std::string>& builtinFunctions() {
     static const std::vector<std::string> k = {
-        "dikha", "puch", "lao", "number", "text", "lambai", "jodo",
+        "dikha", "dikhao", "puch", "pucho", "lao", "number", "text", "lambai", "jodo",
         "random_num", "bar_bar", "ruko", "saaf_karo", "sort_karo"
     };
     return k;

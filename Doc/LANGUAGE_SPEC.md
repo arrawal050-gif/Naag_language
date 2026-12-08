@@ -39,8 +39,9 @@
 
 ### Keywords
 - **Program / Structure:** `shuru`, `khatam`, `kaam`, `wapas`, `lao`
-- **Control Flow:** `agar`, `nahi_to`, `warna`, `jab_tak`, `har_ek`, `in`, `bar_bar` (alias `repeat`), `bas_kar`, `agla`
-- **Exceptions:** `try`, `pakdo`
+- **Declarations & I/O:** `maan_lo` (optional prefix), `dikhao` / `dikha` (parentheses optional), `pucho` / `puch` (parentheses optional)
+- **Control Flow:** `agar`, `toh` (optional), `nahi_to`, `warna`, `jab_tak`, `har_ek`, `in`, `bar_bar` (alias `repeat`), `rok_do` / `bas_kar`, `aage_badho` / `agla`
+- **Exceptions:** `koshish` / `try`, `pakdo`
 - **Constants & Logic:** `sahi` (`true`), `galat` (`false`), `khali` (`null`), `and`, `or`, `not`
 - **Built-in Statements / Expressions:** `dikha`, `puch`, `number`, `text`, `lambai`, `jodo`, `random_num`, `ruko`, `saaf_karo`, `sort_karo`
 
@@ -92,18 +93,31 @@ From lowest to highest precedence:
 
 ## 6. Control Flow & Functions
 
-- **Program Entry:** Top-level statements are wrapped in `shuru { ... } khatam`. Helper functions (`kaam`) may be declared before or inside modules.
-- **Conditionals:** `agar <cond> { ... } nahi_to <cond> { ... } warna { ... }`
+N.A.A.G. supports **both** beginner-friendly brace-free blocks (`shuru ... khatam`, `agar ... toh ... warna ... khatam`) and classic `{ ... }` blocks:
+
+```naag
+shuru
+    maan_lo umar = 20
+    agar umar >= 18 toh
+        dikhao "Aap vote kar sakte ho"
+    warna
+        dikhao "Aap abhi chhote ho"
+    khatam
+khatam
+```
+
+- **Program Entry:** `shuru ... khatam` or `shuru { ... } khatam` (also optional for quick scripts).
+- **Conditionals:** `agar <cond> toh ... [nahi_to <cond> toh ...] [warna ...] khatam` (or with `{ ... }`).
 - **Loops:**
-  - `jab_tak <cond> { ... }` (while loop)
-  - `har_ek <var> in <list_or_dict> { ... }` (for-each loop)
-  - `bar_bar <count> { ... }` (repeat N times)
-  - `bas_kar` (`break`) and `agla` (`continue`)
+  - `jab_tak <cond> [toh] ... khatam` (or `{ ... }`)
+  - `har_ek <var> in <list_or_dict> [toh] ... khatam` (or `{ ... }`)
+  - `bar_bar <count> [toh] ... khatam` (or `{ ... }`)
+  - `rok_do` / `bas_kar` (`break`) and `aage_badho` / `agla` (`continue`)
 - **Functions & Return Semantics:**
   ```naag
-  kaam jodo_num(a: number, b: number) -> number {
+  kaam jodo_num(a: number, b: number) -> number
       wapas a + b
-  }
+  khatam
   ```
   `wapas` returns a value immediately (or `khali` if omitted). Reaching the end of a function implicitly returns `khali`.
 

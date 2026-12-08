@@ -210,7 +210,7 @@ void NVM::runUntilDepth(const BytecodeChunk& chunk, size_t stopDepth) {
                     } else {
                         auto git = frames_.front().locals.find(name);
                         if (git == frames_.front().locals.end()) {
-                            runtimeError(line, "Variable '" + name + "' define nahi kiya gaya hai.");
+                            runtimeError(line, "'" + name + "' naam ki koi value nahi mili (define nahi kiya gaya hai). Kya aapne pehle maan_lo ka use karke ise banaya tha? (Technical: Undefined variable '" + name + "')");
                         }
                         stack_.push_back(git->second);
                     }

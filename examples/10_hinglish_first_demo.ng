@@ -1,0 +1,29 @@
+// N.A.A.G. Milestone 5.0 — Conversational Hinglish-First Demo
+kaam greet(naam: text) -> text
+    wapas "Namaste " + naam
+khatam
+
+shuru
+    maan_lo naam = "Anuj"
+    dikhao greet(naam)
+
+    maan_lo umar = 20
+    agar umar >= 18 toh
+        dikhao "Aap vote kar sakte ho"
+    warna
+        dikhao "Aap abhi chhote ho"
+    khatam
+
+    maan_lo nums = [1, 2, 3, 4, 5]
+    maan_lo sum = 0
+    har_ek n in nums toh
+        agar n == 2 toh
+            aage_badho
+        khatam
+        agar n == 5 toh
+            rok_do
+        khatam
+        sum = sum + n
+    khatam
+    dikhao "Loop sum = " + text(sum)
+khatam

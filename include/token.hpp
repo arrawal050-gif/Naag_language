@@ -9,6 +9,7 @@ enum class TokenType {
   // Keywords
   SHURU,
   KHATAM,
+  MAAN_LO,
   DIKHA,
   PUCH,
   NUMBER,
@@ -20,6 +21,7 @@ enum class TokenType {
   OR,
   NOT,
   AGAR,
+  TOH,
   NAHI_TO,
   WARNA,
   JAB_TAK,

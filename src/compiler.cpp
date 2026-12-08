@@ -169,8 +169,13 @@ void Compiler::parseProgram() {
   }
 
   if (match(TokenType::SHURU)) {
-    parseBlock();
-    consume(TokenType::KHATAM, "'}' ke baad 'khatam' likhna zaroori hai.");
+    if (check(TokenType::LBRACE)) {
+      parseBlock();
+      consume(TokenType::KHATAM, "'}' ke baad 'khatam' likhna zaroori hai.");
+    } else {
+      parseStatementsUntil(TokenType::KHATAM);
+      consume(TokenType::KHATAM, "Program band karne ke liye 'khatam' likhna zaroori hai.");
+    }
     if (!isAtEnd()) {
       throw std::runtime_error(
           "Line " + std::to_string(peek().line) +
@@ -193,6 +198,27 @@ void Compiler::parseBlock() {
     parseStatement();
   }
   consume(TokenType::RBRACE, "Block band karne ke liye '}' missing hai.");
+}
+
+void Compiler::parseStatementsUntil(TokenType stop1, TokenType stop2, TokenType stop3) {
+  while (!isAtEnd() && !check(stop1) &&
+         (stop2 == TokenType::END_OF_FILE || !check(stop2)) &&
+         (stop3 == TokenType::END_OF_FILE || !check(stop3))) {
+    parseStatement();
+  }
+}
+
+bool Compiler::parseFlexibleBlock(bool allowToh) {
+  if (allowToh) {
+    match(TokenType::TOH);
+  }
+  if (check(TokenType::LBRACE)) {
+    parseBlock();
+    return true;
+  }
+  parseStatementsUntil(TokenType::KHATAM);
+  consume(TokenType::KHATAM, "Block band karne ke liye 'khatam' likhna zaroori hai.");
+  return false;
 }
 
 Compiler::NaagType Compiler::parseTypeAnnotation() {
@@ -317,8 +343,13 @@ void Compiler::compileSourceModule(const std::string &modulePath, int line) {
       if (match(TokenType::KAAM)) {
         parseFunctionDecl();
       } else if (match(TokenType::SHURU)) {
-        parseBlock();
-        consume(TokenType::KHATAM, "'shuru { ... }' ke baad 'khatam' likhna zaroori hai.");
+        if (check(TokenType::LBRACE)) {
+          parseBlock();
+          consume(TokenType::KHATAM, "'shuru { ... }' ke baad 'khatam' likhna zaroori hai.");
+        } else {
+          parseStatementsUntil(TokenType::KHATAM);
+          consume(TokenType::KHATAM, "'shuru' ke baad 'khatam' likhna zaroori hai.");
+        }
       } else {
         parseStatement();
       }
@@ -484,7 +515,7 @@ void Compiler::parseFunctionDecl() {
   inFunction_ = true;
   funcTryBase_ = tryDepth_;
 
-  parseBlock();
+  parseFlexibleBlock(false);
 
   // Auto-return khali if control reaches end of function without explicit wapas
   emit(OpCode::OP_PUSH_NULL, 0, previous().line);
@@ -500,6 +531,27 @@ void Compiler::parseFunctionDecl() {
 }
 
 void Compiler::parseStatement() {
+  if (check(TokenType::TOH)) {
+    throw std::runtime_error(
+        "Line " + std::to_string(peek().line) + ", Col " + std::to_string(peek().column) +
+        ": 'toh' sirf 'agar', 'jab_tak', 'har_ek' ya 'bar_bar' ki condition ke baad hi aata hai. (Technical: Unexpected 'toh')");
+  }
+  if (check(TokenType::NAHI_TO) || check(TokenType::WARNA)) {
+    throw std::runtime_error(
+        "Line " + std::to_string(peek().line) + ", Col " + std::to_string(peek().column) +
+        ": '" + peek().lexeme + "' sirf 'agar' ke saath hi use kar sakte hain. (Technical: Unexpected '" + peek().lexeme + "' outside 'agar')");
+  }
+  if (check(TokenType::PAKDO)) {
+    throw std::runtime_error(
+        "Line " + std::to_string(peek().line) + ", Col " + std::to_string(peek().column) +
+        ": 'pakdo' sirf 'koshish' / 'try' ke baad hi aata hai. (Technical: Unexpected 'pakdo')");
+  }
+  if (check(TokenType::KHATAM)) {
+    throw std::runtime_error(
+        "Line " + std::to_string(peek().line) + ", Col " + std::to_string(peek().column) +
+        ": Extra 'khatam' mila hai jiske liye koi khula block nahi hai. (Technical: Unexpected 'khatam')");
+  }
+
   if (match(TokenType::LAO)) {
     parseImport();
     return;
@@ -526,9 +578,11 @@ void Compiler::parseStatement() {
     if (currentReturnType_.kind != TypeKind::ANY &&
         !isTypeCompatible(currentReturnType_, lastExprType_)) {
       throw std::runtime_error("Line " + std::to_string(line) +
-                               ": Type error: 'wapas' value type '" + lastExprType_.toString() +
-                               "' does not match declared return type '" +
-                               currentReturnType_.toString() + "'.");
+                               ": Function ko '" + currentReturnType_.toString() +
+                               "' wapas bhejna tha, lekin '" + lastExprType_.toString() +
+                               "' bheja gaya. (Technical: Type error: 'wapas' value type '" +
+                               lastExprType_.toString() + "' does not match declared return type '" +
+                               currentReturnType_.toString() + "')");
     }
     for (size_t d = tryDepth_; d > funcTryBase_; --d) {
       emit(OpCode::OP_TRY_END, 0, line);
@@ -594,16 +648,23 @@ void Compiler::parseStatement() {
 
   if (match(TokenType::DIKHA)) {
     int line = previous().line;
-    consume(TokenType::LPAREN, "'dikha' ke baad '(' lagao.");
+    if (isAtEnd() || peek().line != line) {
+      throw std::runtime_error(
+          "Line " + std::to_string(line) +
+          ": 'dikhao' ke baad print karne ke liye koi value likho, jaise: dikhao \"Namaste\".");
+    }
     parseExpression();
-    consume(TokenType::RPAREN, "'dikha(...)' mein ')' band karna bhool gaye.");
     emit(OpCode::OP_PRINT, 0, line);
     return;
   }
 
-  if (check(TokenType::IDENTIFIER) &&
-      (peekNext().type == TokenType::EQUAL || peekNext().type == TokenType::COLON)) {
-    Token nameTok = advance();
+  if (match(TokenType::MAAN_LO) ||
+      (check(TokenType::IDENTIFIER) &&
+       (peekNext().type == TokenType::EQUAL || peekNext().type == TokenType::COLON))) {
+    bool usedMaanLo = (previous().type == TokenType::MAAN_LO);
+    Token nameTok = usedMaanLo
+        ? consume(TokenType::IDENTIFIER, "'maan_lo' ke baad variable ka naam likho, jaise: maan_lo naam = \"Anuj\".")
+        : advance();
     bool hasAnnotation = false;
     NaagType annotatedType;
     if (match(TokenType::COLON)) {
@@ -611,14 +672,17 @@ void Compiler::parseStatement() {
       annotatedType = parseTypeAnnotation();
       declaredVarTypes_[nameTok.lexeme] = annotatedType;
     }
-    consume(TokenType::EQUAL, "Type annotation ke baad '=' lagana zaroori hai.");
+    consume(TokenType::EQUAL, "Variable ko value dene ke liye '=' lagana zaroori hai.");
     parseExpression();
     auto dit = declaredVarTypes_.find(nameTok.lexeme);
     if (dit != declaredVarTypes_.end() && !isTypeCompatible(dit->second, lastExprType_)) {
       throw std::runtime_error("Line " + std::to_string(nameTok.line) + ", Col " +
                                std::to_string(nameTok.column) +
-                               ": Type error: cannot assign '" + lastExprType_.toString() +
-                               "' to '" + nameTok.lexeme + ": " + dit->second.toString() + "'.");
+                               ": Yahan '" + dit->second.toString() +
+                               "' chahiye tha, lekin aapne '" + lastExprType_.toString() +
+                               "' diya hai. Ek baar apni value check karo. (Technical: Type error: cannot assign '" +
+                               lastExprType_.toString() + "' to '" + nameTok.lexeme + ": " +
+                               dit->second.toString() + "')");
     }
     inferredVarTypes_[nameTok.lexeme] = hasAnnotation ? annotatedType : lastExprType_;
     uint32_t nameIdx = chunk_.addConstant(nameTok.lexeme);
@@ -652,7 +716,14 @@ void Compiler::parseIfStatement() {
   parseExpression();
   size_t falseJump = emitJump(OpCode::OP_JUMP_IF_FALSE, line);
 
-  parseBlock();
+  match(TokenType::TOH);
+  bool braceMode = false;
+  if (check(TokenType::LBRACE)) {
+    braceMode = true;
+    parseBlock();
+  } else {
+    parseStatementsUntil(TokenType::NAHI_TO, TokenType::WARNA, TokenType::KHATAM);
+  }
 
   std::vector<size_t> endJumps;
   endJumps.push_back(emitJump(OpCode::OP_JUMP, previous().line));
@@ -663,14 +734,29 @@ void Compiler::parseIfStatement() {
     parseExpression();
     size_t elifFalseJump = emitJump(OpCode::OP_JUMP_IF_FALSE, elifLine);
 
-    parseBlock();
+    match(TokenType::TOH);
+    if (check(TokenType::LBRACE)) {
+      parseBlock();
+    } else {
+      braceMode = false;
+      parseStatementsUntil(TokenType::NAHI_TO, TokenType::WARNA, TokenType::KHATAM);
+    }
 
     endJumps.push_back(emitJump(OpCode::OP_JUMP, previous().line));
     patchJump(elifFalseJump);
   }
 
   if (match(TokenType::WARNA)) {
-    parseBlock();
+    if (check(TokenType::LBRACE)) {
+      parseBlock();
+    } else {
+      braceMode = false;
+      parseStatementsUntil(TokenType::KHATAM);
+    }
+  }
+
+  if (!braceMode) {
+    consume(TokenType::KHATAM, "'agar' block band karne ke liye 'khatam' likhna zaroori hai.");
   }
 
   for (size_t idx : endJumps) {
@@ -686,7 +772,7 @@ void Compiler::parseWhileStatement() {
   parseExpression();
   size_t exitJump = emitJump(OpCode::OP_JUMP_IF_FALSE, line);
 
-  parseBlock();
+  parseFlexibleBlock(true);
 
   emit(OpCode::OP_JUMP, static_cast<uint32_t>(loopStart), previous().line);
   patchJump(exitJump);
@@ -741,7 +827,7 @@ void Compiler::parseForEachStatement() {
   emit(OpCode::OP_ADD, 0, line);
   emit(OpCode::OP_STORE_VAR, idxVarIdx, line);
 
-  parseBlock();
+  parseFlexibleBlock(true);
 
   emit(OpCode::OP_JUMP, static_cast<uint32_t>(loopStart), previous().line);
   patchJump(exitJump);
@@ -782,7 +868,7 @@ void Compiler::parseRepeatStatement() {
   emit(OpCode::OP_ADD, 0, line);
   emit(OpCode::OP_STORE_VAR, idxVarIdx, line);
 
-  parseBlock();
+  parseFlexibleBlock(true);
 
   emit(OpCode::OP_JUMP, static_cast<uint32_t>(loopStart), previous().line);
   patchJump(exitJump);
@@ -798,7 +884,11 @@ void Compiler::parseTryStatement() {
   size_t tryBeginIdx = emitJump(OpCode::OP_TRY_BEGIN, line);
 
   ++tryDepth_;
-  parseBlock();
+  if (check(TokenType::LBRACE)) {
+    parseBlock();
+  } else {
+    parseStatementsUntil(TokenType::PAKDO);
+  }
   --tryDepth_;
 
   emit(OpCode::OP_TRY_END, 0, previous().line);
@@ -806,13 +896,13 @@ void Compiler::parseTryStatement() {
 
   patchJump(tryBeginIdx);
 
-  consume(TokenType::PAKDO, "'try { ... }' ke baad 'pakdo' likhna zaroori hai.");
+  consume(TokenType::PAKDO, "'koshish' / 'try' ke baad 'pakdo' likhna zaroori hai.");
   Token errTok = consume(TokenType::IDENTIFIER,
                          "'pakdo' ke baad error variable ka naam likho, jaise 'pakdo err'.");
   uint32_t errVarIdx = chunk_.addConstant(errTok.lexeme);
   emit(OpCode::OP_STORE_VAR, errVarIdx, errTok.line);
 
-  parseBlock();
+  parseFlexibleBlock(false);
 
   patchJump(endJump);
 }
@@ -902,8 +992,9 @@ void Compiler::parseTerm() {
           leftType.kind != TypeKind::TEXT && rightType.kind != TypeKind::TEXT &&
           (leftType.kind != TypeKind::NUMBER || rightType.kind != TypeKind::NUMBER)) {
         throw std::runtime_error("Line " + std::to_string(op.line) + ", Col " + std::to_string(op.column) +
-                                 ": Type error: '+' not supported between '" + leftType.toString() +
-                                 "' and '" + rightType.toString() + "'.");
+                                 ": '+' ko '" + leftType.toString() + "' aur '" + rightType.toString() +
+                                 "' ke saath nahi jod sakte. (Technical: Type error: '+' not supported between '" +
+                                 leftType.toString() + "' and '" + rightType.toString() + "')");
       }
       if (leftType.kind == TypeKind::TEXT || rightType.kind == TypeKind::TEXT) {
         leftType = NaagType{TypeKind::TEXT};
@@ -917,8 +1008,8 @@ void Compiler::parseTerm() {
       if ((leftType.kind != TypeKind::ANY && leftType.kind != TypeKind::NUMBER) ||
           (rightType.kind != TypeKind::ANY && rightType.kind != TypeKind::NUMBER)) {
         throw std::runtime_error("Line " + std::to_string(op.line) + ", Col " + std::to_string(op.column) +
-                                 ": Type error: '-' requires numbers, got '" + leftType.toString() +
-                                 "' and '" + rightType.toString() + "'.");
+                                 ": '-' karne ke liye sirf number chahiye, lekin '" + leftType.toString() +
+                                 "' aur '" + rightType.toString() + "' diya gaya hai. (Technical: Type error: '-' requires numbers)");
       }
       leftType = NaagType{TypeKind::NUMBER};
       emit(OpCode::OP_SUB, 0, op.line);
@@ -938,7 +1029,8 @@ void Compiler::parseFactor() {
     if ((leftType.kind != TypeKind::ANY && leftType.kind != TypeKind::NUMBER) ||
         (rightType.kind != TypeKind::ANY && rightType.kind != TypeKind::NUMBER)) {
       throw std::runtime_error("Line " + std::to_string(op.line) + ", Col " + std::to_string(op.column) +
-                               ": Type error: arithmetic operator '" + op.lexeme + "' requires numbers.");
+                               ": '" + op.lexeme + "' hisab ke liye sirf number chahiye. (Technical: Type error: arithmetic operator '" +
+                               op.lexeme + "' requires numbers)");
     }
     leftType = NaagType{TypeKind::NUMBER};
     lastExprType_ = leftType;
@@ -979,7 +1071,8 @@ void Compiler::parseUnary() {
 
 void Compiler::parsePostfix() {
   parsePrimary();
-  while (match(TokenType::LBRACKET)) {
+  while (check(TokenType::LBRACKET) && peek().line == previous().line) {
+    advance();
     NaagType baseType = lastExprType_;
     int line = previous().line;
     parseExpression();
@@ -1197,10 +1290,10 @@ void Compiler::parsePrimary() {
           for (size_t a = 0; a < argTypes.size() && a < sit->second.paramTypes.size(); ++a) {
             if (!isTypeCompatible(sit->second.paramTypes[a], argTypes[a])) {
               throw std::runtime_error(
-                  "Line " + std::to_string(tok.line) + ": Type error: argument " +
-                  std::to_string(a + 1) + " of '" + tok.lexeme + "' expects '" +
-                  sit->second.paramTypes[a].toString() + "', got '" +
-                  argTypes[a].toString() + "'.");
+                  "Line " + std::to_string(tok.line) + ": '" + tok.lexeme + "' ko argument " +
+                  std::to_string(a + 1) + " mein '" + sit->second.paramTypes[a].toString() +
+                  "' chahiye tha, lekin aapne '" + argTypes[a].toString() +
+                  "' diya hai. (Technical: Type error: argument " + std::to_string(a + 1) + ")");
             }
           }
           lastExprType_ = sit->second.returnType;
@@ -1258,14 +1351,29 @@ void Compiler::parsePrimary() {
 
   if (match(TokenType::PUCH)) {
   int line = previous().line;
-  consume(TokenType::LPAREN, "'puch' ke baad '(' lagao.");
-  if (check(TokenType::RPAREN)) {
+  if (match(TokenType::LPAREN)) {
+    if (check(TokenType::RPAREN)) {
+      uint32_t emptyIdx = chunk_.addConstant(std::string(""));
+      emit(OpCode::OP_PUSH_CONST, emptyIdx, line);
+    } else {
+      parseExpression();
+    }
+    consume(TokenType::RPAREN, "'puch(...)' mein ')' band karna bhool gaye.");
+  } else if (!isAtEnd() && peek().line == line &&
+             peek().type != TokenType::RBRACE &&
+             peek().type != TokenType::RBRACKET &&
+             peek().type != TokenType::RPAREN &&
+             peek().type != TokenType::COMMA &&
+             peek().type != TokenType::TOH &&
+             peek().type != TokenType::KHATAM &&
+             peek().type != TokenType::NAHI_TO &&
+             peek().type != TokenType::WARNA &&
+             peek().type != TokenType::PAKDO) {
+    parseTerm();
+  } else {
     uint32_t emptyIdx = chunk_.addConstant(std::string(""));
     emit(OpCode::OP_PUSH_CONST, emptyIdx, line);
-  } else {
-    parseExpression();
   }
-  consume(TokenType::RPAREN, "'puch(...)' mein ')' band karna bhool gaye.");
   emit(OpCode::OP_INPUT, 0, line);
   lastExprType_ = NaagType{TypeKind::TEXT};
   return;
