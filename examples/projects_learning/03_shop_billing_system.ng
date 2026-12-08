@@ -1,0 +1,14 @@
+// Project: Shop Billing System (Intermediate)
+// Goal: Compute itemized shop bill with GST and discount
+shuru
+    kaam item_total(rate, qty)
+        wapas rate * qty
+    khatam
+    maan_lo sub = item_total(120, 2) + item_total(45, 4) + item_total(80, 1)
+    maan_lo discount = sub * 10 / 100
+    maan_lo net = sub - discount
+    dikhao "=== Shop Billing System ==="
+    dikhao "Subtotal: Rs." + text(sub)
+    dikhao "Discount (10%): Rs." + text(discount)
+    dikhao "Final Payable: Rs." + text(net)
+khatam

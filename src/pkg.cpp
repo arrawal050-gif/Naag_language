@@ -1,5 +1,7 @@
 #include "pkg.hpp"
 #include "stdlib.hpp"
+#include "native_crypto.hpp"
+#include "native_registry.hpp"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -951,44 +953,7 @@ int pkgVerify(const std::string& projectDir) {
         }
         std::string actual;
         if (le.integrity.rfind("sha256:", 0) == 0) {
-            // Verify using maintained SHA-256 helper
-            actual = "";
-            fs::path exeDir;
-#ifdef _WIN32
-            char buf[4096];
-            DWORD n = GetModuleFileNameA(nullptr, buf, sizeof(buf));
-            if (n > 0) exeDir = fs::path(std::string(buf, n)).parent_path();
-#else
-            char buf[4096];
-            ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-            if (n > 0) exeDir = fs::path(std::string(buf, n)).parent_path();
-#endif
-            fs::path helper;
-            std::vector<fs::path> candidates;
-            if (const char* nh = std::getenv("NAAG_HOME")) candidates.push_back(fs::path(nh) / "registry" / "crypto_helper.py");
-            if (!exeDir.empty()) {
-                candidates.push_back(exeDir / "registry" / "crypto_helper.py");
-                candidates.push_back(exeDir.parent_path() / "registry" / "crypto_helper.py");
-            }
-            candidates.push_back(fs::current_path() / "registry" / "crypto_helper.py");
-            for (const auto& c : candidates) {
-                if (fs::exists(c)) { helper = c; break; }
-            }
-            if (helper.empty()) {
-                throw std::runtime_error("Cannot verify sha256 integrity: registry/crypto_helper.py not found.");
-            }
-            fs::path tmpOut = fs::temp_directory_path() / ("naag_sha_" + std::to_string(std::hash<std::string>{}(pkgDir.string())) + ".txt");
-            std::string cmd = "python \"" + helper.string() + "\" sha256-dir \"" + pkgDir.string() + "\" > \"" + tmpOut.string() + "\"";
-#ifndef _WIN32
-            cmd = "python3 \"" + helper.string() + "\" sha256-dir \"" + pkgDir.string() + "\" > \"" + tmpOut.string() + "\"";
-#endif
-            int rc = std::system(cmd.c_str());
-            if (rc == 0 && fs::exists(tmpOut)) {
-                actual = readTextFile(tmpOut);
-                while (!actual.empty() && (actual.back() == '\n' || actual.back() == '\r' || actual.back() == ' ')) actual.pop_back();
-            }
-            std::error_code rmEc;
-            fs::remove(tmpOut, rmEc);
+            actual = naag::crypto::sha256Dir(pkgDir.string());
         } else {
             actual = computeDirectoryFingerprint(pkgDir);
         }
@@ -1020,118 +985,32 @@ std::string resolveInstalledPackageEntry(const std::string& startDir, const std:
     return "";
 }
 
-namespace {
-fs::path findRegistryClientScript() {
-    fs::path exeDir;
-#ifdef _WIN32
-    char buf[4096];
-    DWORD n = GetModuleFileNameA(nullptr, buf, sizeof(buf));
-    if (n > 0) exeDir = fs::path(std::string(buf, n)).parent_path();
-#elif defined(__APPLE__)
-    char buf[4096];
-    uint32_t sz = sizeof(buf);
-    if (_NSGetExecutablePath(buf, &sz) == 0) exeDir = fs::path(buf).parent_path();
-#else
-    char buf[4096];
-    ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-    if (n > 0) exeDir = fs::path(std::string(buf, n)).parent_path();
-#endif
-    std::vector<fs::path> candidates;
-    if (const char* nh = std::getenv("NAAG_HOME")) candidates.push_back(fs::path(nh) / "registry" / "registry_client.py");
-    if (!exeDir.empty()) {
-        candidates.push_back(exeDir / "registry" / "registry_client.py");
-        candidates.push_back(exeDir.parent_path() / "registry" / "registry_client.py");
-    }
-    candidates.push_back(fs::current_path() / "registry" / "registry_client.py");
-    for (const auto& c : candidates) {
-        if (fs::exists(c)) return c;
-    }
-    throw std::runtime_error("Registry client not found (expected registry/registry_client.py).");
-}
-
-int runRegistryCli(const std::vector<std::string>& args) {
-    fs::path script = findRegistryClientScript();
-#ifdef _WIN32
-    auto quoteWin = [](const std::string& s) {
-        std::string out = "\"";
-        for (char c : s) {
-            if (c == '"') out += "\\\"";
-            else out += c;
-        }
-        out += "\"";
-        return out;
-    };
-    std::string cmdline = "python " + quoteWin(script.string());
-    for (const auto& a : args) cmdline += " " + quoteWin(a);
-    STARTUPINFOA si{};
-    si.cb = sizeof(si);
-    PROCESS_INFORMATION pi{};
-    std::vector<char> mut(cmdline.begin(), cmdline.end());
-    mut.push_back('\0');
-    if (!CreateProcessA(nullptr, mut.data(), nullptr, nullptr, TRUE, 0, nullptr, nullptr, &si, &pi)) {
-        throw std::runtime_error("Failed to launch python registry client.");
-    }
-    WaitForSingleObject(pi.hProcess, INFINITE);
-    DWORD exitCode = 1;
-    GetExitCodeProcess(pi.hProcess, &exitCode);
-    CloseHandle(pi.hProcess);
-    CloseHandle(pi.hThread);
-    return static_cast<int>(exitCode);
-#else
-    pid_t pid = fork();
-    if (pid < 0) throw std::runtime_error("Failed to fork for registry client.");
-    if (pid == 0) {
-        std::vector<char*> argv;
-        std::string py = "python3";
-        std::string sc = script.string();
-        argv.push_back(const_cast<char*>(py.c_str()));
-        argv.push_back(const_cast<char*>(sc.c_str()));
-        std::vector<std::string> copyArgs = args;
-        for (auto& a : copyArgs) argv.push_back(const_cast<char*>(a.c_str()));
-        argv.push_back(nullptr);
-        execvp("python3", argv.data());
-        _exit(127);
-    }
-    int status = 0;
-    waitpid(pid, &status, 0);
-    if (WIFEXITED(status)) return WEXITSTATUS(status);
-    return 1;
-#endif
-}
-} // namespace
-
 int pkgSearch(const std::string& query) {
-    return runRegistryCli({"search", query});
+    return naag::registry::cmdSearch(query);
 }
 
 int pkgInfo(const std::string& name) {
-    return runRegistryCli({"info", name});
+    return naag::registry::cmdInfo(name);
 }
 
 int pkgInstallRemote(const std::string& projectDir, const std::string& spec) {
-    return runRegistryCli({"install", projectDir, spec});
+    return naag::registry::cmdInstallRemote(projectDir, spec);
 }
 
 int pkgPublish(const std::string& projectDir, const std::vector<std::string>& extraArgs) {
-    std::vector<std::string> args = {"publish", projectDir};
-    args.insert(args.end(), extraArgs.begin(), extraArgs.end());
-    return runRegistryCli(args);
+    return naag::registry::cmdPublish(projectDir, extraArgs);
 }
 
 int pkgOwner(const std::vector<std::string>& args) {
-    std::vector<std::string> full = {"owner"};
-    full.insert(full.end(), args.begin(), args.end());
-    return runRegistryCli(full);
+    return naag::registry::cmdOwner(args);
 }
 
 int pkgLogin(const std::vector<std::string>& args) {
-    std::vector<std::string> full = {"login"};
-    full.insert(full.end(), args.begin(), args.end());
-    return runRegistryCli(full);
+    return naag::registry::cmdLogin(args);
 }
 
 int pkgLogout() {
-    return runRegistryCli({"logout"});
+    return naag::registry::cmdLogout();
 }
 
 } // namespace naag

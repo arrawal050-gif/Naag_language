@@ -1,0 +1,18 @@
+// Title: 06. Number Guessing
+// What: Compares player guesses against a secret number and gives hints.
+// Concepts: lists, har_ek..toh, agar..nahi_to..warna, rok_do
+// Expected: 5 is too small! / 9 is too big! / 7 Sahi jawab!
+shuru
+    maan_lo secret = 7
+    maan_lo guesses = [5, 9, 7]
+    har_ek g in guesses toh
+        agar g < secret toh
+            dikhao text(g) + " is too small!"
+        nahi_to g > secret toh
+            dikhao text(g) + " is too big!"
+        warna
+            dikhao text(g) + " Sahi jawab!"
+            rok_do
+        khatam
+    khatam
+khatam

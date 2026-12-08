@@ -1,0 +1,12 @@
+// Project: Simple HTTP Backend (Advanced)
+// Goal: Build a complete HTML portal with interactive button; uncomment site_chalao(8088) to serve live
+shuru
+    lao "web"
+    page_banao("Naag Offline Portal")
+    heading("Swagat hai — N.A.A.G. Local Server")
+    para("Yeh page bina kisi external framework ke N.A.A.G. 'web' module se bana hai.")
+    button("Status Check", "Server bilkul sahi kaam kar raha hai!")
+    // Live browser mein kholne ke liye neeche wali line uncomment karein:
+    // site_chalao(8088)
+    dikhao "HTTP Backend Page Prepared (Port 8088 ready)"
+khatam

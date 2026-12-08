@@ -1,0 +1,28 @@
+// Project: Data Processing Application (Advanced)
+// Goal: Combine text cleaning, math stats, error handling, and JSON summary output
+shuru
+    lao "text_box"
+    lao "math_box"
+    lao "json_box"
+    lao "file_box"
+
+    koshish
+        maan_lo raw_scores = [" 85 ", "92", " 78", "95 "]
+        maan_lo clean_nums = []
+        har_ek s in raw_scores toh
+            maan_lo n = number(saaf_text(s))
+            jodo(clean_nums, n)
+        khatam
+        maan_lo summary = {
+            "count": lambai(clean_nums),
+            "total": total(clean_nums),
+            "average": average(clean_nums),
+            "max": sabse_bada(clean_nums)
+        }
+        maan_lo out_json = json_likho(summary)
+        file_likho(script_path("processed_summary.json"), out_json + "\n")
+        dikhao "Processed Summary: " + out_json
+    pakdo err
+        dikhao "Data processing error: " + err
+    khatam
+khatam

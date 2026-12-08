@@ -1,0 +1,14 @@
+// Project: CSV Analyzer (Advanced)
+// Goal: Write CSV sales data, load into table, filter high-value rows, and export report
+shuru
+    lao "file_box"
+    lao "table"
+    maan_lo csv_p = script_path("sales_sample.csv")
+    file_likho(csv_p, "Product,Amount\nLaptop,45000\nMouse,650\nMonitor,12000\nKeyboard,1500\n")
+    maan_lo tbl = csv_kholo(csv_p)
+    maan_lo high = filter_bada(tbl, "Amount", 5000)
+    dikhao "Total Rows: " + text(rows_gino(tbl))
+    dikhao "High Value (>5000): " + text(rows_gino(high))
+    csv_save(high, script_path("high_value_sales.csv"))
+    dikhao "Saved filtered CSV: high_value_sales.csv"
+khatam

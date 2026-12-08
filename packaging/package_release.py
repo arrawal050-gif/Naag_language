@@ -59,7 +59,7 @@ def build_win64_portable() -> str:
             zf.writestr(zi, open(exe_path, "rb").read())
         add_tree(zf, os.path.join(ROOT, "Doc"), "Doc")
         add_tree(zf, os.path.join(ROOT, "examples"), "examples")
-        add_tree(zf, os.path.join(ROOT, "registry"), "registry")
+        add_tree(zf, os.path.join(ROOT, "resources"), "resources")
         add_tree(zf, os.path.join(ROOT, "website"), "website")
         add_tree(zf, os.path.join(ROOT, "vscode-naag"), "vscode-naag")
         for extra in ("README.md", "LICENSE.txt"):

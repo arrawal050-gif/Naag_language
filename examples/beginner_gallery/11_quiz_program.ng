@@ -1,0 +1,17 @@
+// Title: 11. Quiz Program
+// What: Evaluates quiz answers and reports the final score.
+// Concepts: lists, har_ek, agar..toh, counters
+// Expected: Score: 2 / 3
+shuru
+    maan_lo answers = ["Delhi", "Naag", "Mars"]
+    maan_lo given = ["Delhi", "Naag", "Venus"]
+    maan_lo score = 0
+    maan_lo i = 0
+    jab_tak i < lambai(answers) toh
+        agar given[i] == answers[i] toh
+            score = score + 1
+        khatam
+        i = i + 1
+    khatam
+    dikhao "Score: " + text(score) + " / " + text(lambai(answers))
+khatam

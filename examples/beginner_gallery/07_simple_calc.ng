@@ -1,0 +1,18 @@
+// Title: 07. Simple Calculator
+// What: Performs +, -, *, / using reusable kaam functions.
+// Concepts: kaam, wapas, koshish..pakdo
+// Expected: Sum: 24, Diff: 16, Prod: 80, Div: 5
+kaam calc_add(x, y)
+    wapas x + y
+khatam
+kaam calc_sub(x, y)
+    wapas x - y
+khatam
+shuru
+    maan_lo a = 20
+    maan_lo b = 4
+    dikhao "Sum: " + text(calc_add(a, b))
+    dikhao "Diff: " + text(calc_sub(a, b))
+    dikhao "Prod: " + text(a * b)
+    dikhao "Div: " + text(a / b)
+khatam

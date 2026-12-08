@@ -1,0 +1,7 @@
+// Title: 01. Hello World
+// What: Prints a simple Roman Hinglish greeting on screen.
+// Concepts: shuru/khatam, dikhao
+// Expected: Namaste Duniya! N.A.A.G. mein aapka swagat hai.
+shuru
+    dikhao "Namaste Duniya! N.A.A.G. mein aapka swagat hai."
+khatam

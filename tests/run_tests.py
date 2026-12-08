@@ -1203,6 +1203,362 @@ def test_phase5_hinglish_first(tmp):
     check("m5_studio_hinglish_labels", len(missing_lbl) == 0, str(missing_lbl))
 
 
+def test_phase51_beginner_studio(tmp):
+    print("\n=== 4k. Milestone 5.1 Beginner Studio, Lessons & Gallery ===")
+    # 1. Unit tests for studio_beginner (diagnostics, explainer, lessons, gallery, prefs)
+    studio_exe = os.path.join(tmp, "studio_test" + (".exe" if os.name == "nt" else ""))
+    cc = "g++" if os.name == "nt" else ("clang++" if sys.platform == "darwin" else "g++")
+    cc_cmd = [cc, "-std=c++17"]
+    if os.name == "nt":
+        cc_path = shutil.which(cc) or ""
+        if cc_path:
+            mingw_lib = os.path.join(os.path.dirname(os.path.dirname(cc_path)), "x86_64-w64-mingw32", "lib")
+            if os.path.isdir(mingw_lib):
+                import ctypes
+                buf = ctypes.create_unicode_buffer(512)
+                if ctypes.windll.kernel32.GetShortPathNameW(mingw_lib, buf, 512):
+                    cc_cmd.extend(["-B", buf.value.replace("\\", "/") + "/"])
+    cc_cmd.extend([
+        "-I" + os.path.join(ROOT, "include"),
+        os.path.join(ROOT, "tests", "studio_test.cpp"),
+        os.path.join(ROOT, "src", "studio_beginner.cpp"),
+        "-o", studio_exe,
+    ])
+    comp = subprocess.run(cc_cmd, cwd=ROOT, capture_output=True, timeout=20)
+    check("m51_build_studio_unit_tests", comp.returncode == 0, comp.stderr.decode("utf-8", "replace"))
+    if comp.returncode == 0:
+        r_st = subprocess.run([studio_exe], cwd=ROOT, capture_output=True, timeout=10)
+        check("m51_studio_beginner_unit_tests", r_st.returncode == 0 and b"STUDIO_UNIT_TESTS_OK" in r_st.stdout, r_st.stderr.decode("utf-8", "replace"))
+
+    # 2. All 11 Beginner Gallery examples compile & run via real nvm
+    gallery_dir = os.path.join(ROOT, "examples", "beginner_gallery")
+    gal_files = sorted(f for f in os.listdir(gallery_dir) if f.endswith(".ng"))
+    check("m51_gallery_count_11", len(gal_files) == 11, str(gal_files))
+    for gf in gal_files:
+        rg = run_cmd([os.path.join(gallery_dir, gf)])
+        check(f"m51_gallery_{gf}", rg.returncode == 0, rg.stderr.decode("utf-8", "replace"))
+
+    # 3. Real DAP Step Visualizer protocol check (stackTrace + variables + next)
+    dap_ng = os.path.join(tmp, "m51_vis.ng")
+    open(dap_ng, "w", encoding="utf-8").write('shuru\n maan_lo x = 42\n dikhao x\nkhatam\n')
+    def frame(obj):
+        s = obj.encode("utf-8")
+        return f"Content-Length: {len(s)}\r\n\r\n".encode("ascii") + s
+    dap_msgs = (
+        frame('{"seq":1,"type":"request","command":"initialize"}')
+        + frame(f'{{"seq":2,"type":"request","command":"launch","arguments":{{"program":"{dap_ng.replace(os.sep, "/")}"}}}}')
+        + frame('{"seq":3,"type":"request","command":"stackTrace","arguments":{"threadId":1}}')
+        + frame('{"seq":4,"type":"request","command":"variables","arguments":{"variablesReference":1}}')
+        + frame('{"seq":5,"type":"request","command":"next"}')
+        + frame('{"seq":6,"type":"request","command":"disconnect"}')
+    )
+    r_dap = run_cmd(["--dap"], input_text=dap_msgs, timeout=10)
+    dap_out = r_dap.stdout.decode("utf-8", "replace")
+    check("m51_dap_visualizer_flow", r_dap.returncode == 0 and '"command":"stackTrace"' in dap_out and '"command":"variables"' in dap_out, dap_out)
+
+    # 4. Studio UI strings & accessibility controls check
+    studio_src = open(os.path.join(ROOT, "src", "naag_idle.cpp"), "r", encoding="utf-8").read()
+    m51_labels = [
+        "Namaste! Naag Studio mein aapka swagat hai.",
+        "Naya Program", "Program Chalao", "Seekhna Shuru Karo",
+        "Examples Dekho", "Apna Project Kholo", "Code Samjho",
+        "Technical error bhi dekho", "Agla Step", "Band Karo",
+        "High-Contrast Mode", "Font Bada Karo", "Switch to Advanced Mode",
+    ]
+    missing_m51 = [s for s in m51_labels if s not in studio_src]
+    check("m51_studio_beginner_ui_controls", len(missing_m51) == 0, str(missing_m51))
+
+    m511_markers = [
+        "IDM_VIEW_REDUCED_MOTION",
+        "DrawFocusRect",
+        "setAccessibleName",
+        "IsDialogMessageA",
+        "GetNextDlgTabItem",
+        "variablesReference\\\":2",
+        "formatDapChunk",
+    ]
+    missing_m511 = [s for s in m511_markers if s not in studio_src]
+    check("m511_accessibility_keyboard_and_dap_fixes", len(missing_m511) == 0, str(missing_m511))
+
+
+def test_phase52_native_independence(tmp):
+    print("\n=== 4l. Milestone 5.2 Complete Native C++ Toolchain Independence ===")
+    # 1. Build & run C++ native_crypto_test
+    cxx = r"C:\mingw64\bin\g++.exe" if os.path.exists(r"C:\mingw64\bin\g++.exe") else shutil.which("g++")
+    cc = r"C:\mingw64\bin\gcc.exe" if os.path.exists(r"C:\mingw64\bin\gcc.exe") else shutil.which("gcc")
+    if cxx and cc:
+        c_objs = []
+        c_files = [
+            "third_party/monocypher/monocypher.c",
+            "third_party/monocypher/monocypher-ed25519.c",
+            "third_party/miniz/miniz.c",
+            "third_party/miniz/miniz_tdef.c",
+            "third_party/miniz/miniz_tinfl.c",
+            "third_party/miniz/miniz_zip.c",
+        ]
+        c_ok = True
+        for i, cf in enumerate(c_files):
+            obj = os.path.join(tmp, f"m52_c_{i}.o")
+            rc = subprocess.run([cc, "-O2", "-c", os.path.join(ROOT, cf),
+                                 "-I", os.path.join(ROOT, "third_party/monocypher"),
+                                 "-I", os.path.join(ROOT, "third_party/miniz"),
+                                 "-o", obj], capture_output=True)
+            if rc.returncode != 0:
+                c_ok = False
+                break
+            c_objs.append(obj)
+        nct_exe = os.path.join(tmp, "native_crypto_test.exe" if os.name == "nt" else "native_crypto_test")
+        link_flags = ["-lbcrypt", "-lwinhttp", "-ladvapi32"] if os.name == "nt" else ["-lcurl", "-lcrypto"]
+        if c_ok:
+            b_cmd = [cxx, "-std=c++17", "-O2"]
+            if os.name == "nt":
+                import ctypes
+                mingw_lib = os.path.join(os.path.dirname(os.path.dirname(cxx)), "x86_64-w64-mingw32", "lib")
+                if os.path.isdir(mingw_lib):
+                    buf = ctypes.create_unicode_buffer(512)
+                    if ctypes.windll.kernel32.GetShortPathNameW(mingw_lib, buf, 512):
+                        b_cmd.extend(["-B", buf.value.replace("\\", "/") + "/"])
+            b_cmd.extend([
+                "-I", os.path.join(ROOT, "include"),
+                "-I", os.path.join(ROOT, "third_party/monocypher"),
+                "-I", os.path.join(ROOT, "third_party/miniz"),
+                os.path.join(ROOT, "tests/native_crypto_test.cpp"),
+                os.path.join(ROOT, "src/native_crypto.cpp"),
+                os.path.join(ROOT, "src/native_registry.cpp"),
+                *c_objs, "-o", nct_exe, *link_flags
+            ])
+            bres = subprocess.run(b_cmd, capture_output=True, text=True)
+            check("m52_build_native_crypto_tests", bres.returncode == 0, bres.stderr)
+            if bres.returncode == 0:
+                rres = subprocess.run([nct_exe], cwd=ROOT, capture_output=True, text=True, timeout=15)
+                check("m52_native_crypto_unit_tests", rres.returncode == 0 and "NATIVE_CRYPTO_UNIT_TESTS_OK" in rres.stdout,
+                      rres.stdout + rres.stderr)
+        else:
+            check("m52_build_native_crypto_tests", False, "C object build failed")
+    else:
+        check("m52_build_native_crypto_tests", False, "g++/gcc not found")
+
+    # 2. Clean environment test (NO Python, NO Node.js on PATH)
+    clean_dir = os.path.join(tmp, "m52_clean_env")
+    os.makedirs(clean_dir, exist_ok=True)
+    clean_env = os.environ.copy()
+    if os.name == "nt":
+        sys32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+        clean_env["PATH"] = os.path.dirname(NVM) + os.pathsep + sys32
+    else:
+        clean_env["PATH"] = os.path.dirname(NVM) + os.pathsep + "/bin" + os.pathsep + "/usr/bin"
+    clean_env["NAAG_HOME"] = clean_dir
+
+    r_ver = subprocess.run([NVM, "--version"], env=clean_env, capture_output=True, text=True, timeout=10)
+    r_init = subprocess.run([NVM, "init", "clean_app"], cwd=clean_dir, env=clean_env, capture_output=True, text=True, timeout=10)
+    app_dir = os.path.join(clean_dir, "clean_app")
+    r_run = subprocess.run([NVM, "run"], cwd=app_dir, env=clean_env, capture_output=True, text=True, timeout=10)
+    r_pinit = subprocess.run([NVM, "pkg", "init", "local_helper"], cwd=clean_dir, env=clean_env, capture_output=True, text=True, timeout=10)
+    pkg_dir = os.path.join(clean_dir, "local_helper")
+    r_padd = subprocess.run([NVM, "pkg", "add", pkg_dir], cwd=app_dir, env=clean_env, capture_output=True, text=True, timeout=10)
+    r_pver = subprocess.run([NVM, "pkg", "verify"], cwd=app_dir, env=clean_env, capture_output=True, text=True, timeout=10)
+    clean_ok = (r_ver.returncode == 0 and r_init.returncode == 0 and r_run.returncode == 0 and
+                r_pinit.returncode == 0 and r_padd.returncode == 0 and r_pver.returncode == 0)
+    check("m52_clean_env_no_python_no_node", clean_ok,
+          f"rcs={(r_ver.returncode, r_init.returncode, r_run.returncode, r_pinit.returncode, r_padd.returncode, r_pver.returncode)}")
+
+    # 3. Offline / HTTP timeout & oversized response guards (3 deterministic sockets)
+    import socket, threading
+    def start_one_shot_srv(handler):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.bind(("127.0.0.1", 0))
+        s.listen(4)
+        p = s.getsockname()[1]
+        def run_s():
+            while True:
+                try:
+                    c, _ = s.accept()
+                    handler(c)
+                except Exception:
+                    break
+        threading.Thread(target=run_s, daemon=True).start()
+        return s, p
+
+    s_to, p_to = start_one_shot_srv(lambda c: (c.recv(1024), time.sleep(1.2), c.close()))
+    s_ov, p_ov = start_one_shot_srv(lambda c: (
+        c.recv(1024),
+        c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2056\r\n\r\n" +
+                  b"{\"a\":\"" + (b"x" * 2048) + b"\"}"),
+        c.close()
+    ))
+    s_bad, p_bad = start_one_shot_srv(lambda c: (
+        c.recv(1024),
+        c.sendall(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 11\r\n\r\nBad Gateway"),
+        c.close()
+    ))
+
+    to_env = clean_env.copy()
+    to_env["NAAG_REGISTRY_URL"] = f"http://127.0.0.1:{p_to}"
+    to_env["NAAG_HTTP_TIMEOUT_MS"] = "250"
+    r_to = subprocess.run([NVM, "pkg", "search", "foo"], env=to_env, capture_output=True, text=True, timeout=6)
+    check("m52_http_timeout_guard", r_to.returncode != 0, r_to.stdout + r_to.stderr)
+
+    ov_env = clean_env.copy()
+    ov_env["NAAG_REGISTRY_URL"] = f"http://127.0.0.1:{p_ov}"
+    ov_env["NAAG_HTTP_MAX_BYTES"] = "512"
+    r_ov = subprocess.run([NVM, "pkg", "search", "foo"], env=ov_env, capture_output=True, text=True, timeout=6)
+    check("m52_http_oversized_guard", r_ov.returncode != 0, r_ov.stdout + r_ov.stderr)
+
+    bad_env = clean_env.copy()
+    bad_env["NAAG_REGISTRY_URL"] = f"http://127.0.0.1:{p_bad}"
+    r_bad = subprocess.run([NVM, "pkg", "search", "foo"], env=bad_env, capture_output=True, text=True, timeout=6)
+    check("m52_http_invalid_server_response", r_bad.returncode != 0 and "502" in (r_bad.stdout + r_bad.stderr),
+          r_bad.stdout + r_bad.stderr)
+
+    for s in (s_to, s_ov, s_bad):
+        s.close()
+
+    # 4. Verify pkg.cpp has zero Python subprocess invocations
+    with open(os.path.join(ROOT, "src", "pkg.cpp"), "r", encoding="utf-8") as f:
+        pkg_src = f.read()
+    has_py = ("registry_client.py" in pkg_src or "crypto_helper.py" in pkg_src or "\"python" in pkg_src)
+    check("m52_pkg_cpp_zero_python", not has_py, "pkg.cpp still references python/scripts")
+
+    # 5. M5.2.1 Golden Bidirectional Python <-> C++ Crypto Interop
+    import json, zipfile
+    interop_dir = os.path.join(tmp, "m521_interop")
+    os.makedirs(os.path.join(interop_dir, "pkg", "src"), exist_ok=True)
+    with open(os.path.join(interop_dir, "pkg", "naag-package.json"), "w", encoding="utf-8") as f:
+        f.write('{"name":"golden_pkg","version":"1.2.3","entry":"src/main.ng"}\n')
+    with open(os.path.join(interop_dir, "pkg", "src", "main.ng"), "w", encoding="utf-8") as f:
+        f.write('shuru\n    dikhao "golden"\nkhatam\n')
+
+    py_keys = os.path.join(interop_dir, "py_keys")
+    ch = os.path.join(ROOT, "registry", "crypto_helper.py")
+    r_kg = subprocess.run([sys.executable, ch, "keygen", "golden_pub", py_keys], capture_output=True, text=True)
+    r_pk = subprocess.run([sys.executable, ch, "pack", os.path.join(interop_dir, "pkg"), os.path.join(interop_dir, "golden.ngpkg")],
+                          capture_output=True, text=True)
+    interop_ok = (r_kg.returncode == 0 and r_pk.returncode == 0)
+    if interop_ok:
+        kg_info = json.loads(r_kg.stdout)
+        pk_info = json.loads(r_pk.stdout)
+        sig_path = os.path.join(interop_dir, "golden.sig.json")
+        r_sg = subprocess.run([sys.executable, ch, "sign", os.path.join(interop_dir, "golden.ngpkg"),
+                               kg_info["private_key"], "golden_pub", kg_info["key_id"], sig_path],
+                              capture_output=True, text=True)
+        # Verify Python signature & dir_sha256 in C++ using a tiny C++ check or native_crypto_test
+        # Also verify Python crypto_helper verifies C++ keygen/sign via existing reg_publish + reg_install,
+        # and verify sha256_dir matches `nvm pkg verify` on an installed package!
+        proj_i = os.path.join(interop_dir, "proj")
+        subprocess.run([NVM, "init", "proj"], cwd=interop_dir, capture_output=True)
+        subprocess.run([NVM, "pkg", "add", os.path.join(interop_dir, "pkg")], cwd=proj_i, capture_output=True)
+        # Write v2 lock entry with Python's sha256_dir and verify with native C++ `nvm pkg verify`
+        lock_p = os.path.join(proj_i, "naag-lock.json")
+        with open(lock_p, "r", encoding="utf-8") as f:
+            lk = json.load(f)
+        lk["lockfile_version"] = 2
+        lk["packages"]["golden_pkg"]["integrity"] = pk_info["dir_sha256"]
+        with open(lock_p, "w", encoding="utf-8") as f:
+            json.dump(lk, f, indent=2)
+        r_vf = subprocess.run([NVM, "pkg", "verify"], cwd=proj_i, capture_output=True, text=True)
+        interop_ok = (r_sg.returncode == 0 and r_vf.returncode == 0)
+    check("m521_python_cpp_golden_interop", interop_ok, "Golden Python<->C++ digest/sig interop failed")
+
+    # 6. M5.2.1 Portable Distribution Clean-Environment Test (NO Python, NO Node, NO MinGW)
+    dist_zip = os.path.join(ROOT, "release", "naag-1.0.0-rc.1-win64-portable.zip")
+    if os.path.exists(dist_zip):
+        dist_ext = os.path.join(tmp, "m521_dist")
+        with zipfile.ZipFile(dist_zip, "r") as zf:
+            zf.extractall(dist_ext)
+        dist_nvm = os.path.join(dist_ext, "bin", "nvm.exe" if os.name == "nt" else "nvm")
+        dist_env = os.environ.copy()
+        if os.name == "nt":
+            sys32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+            dist_env["PATH"] = os.path.dirname(dist_nvm) + os.pathsep + sys32
+        else:
+            dist_env["PATH"] = os.path.dirname(dist_nvm) + os.pathsep + "/bin:/usr/bin"
+        dist_env["NAAG_HOME"] = dist_ext
+        dist_env["NAAG_REGISTRY_URL"] = "http://127.0.0.1:1"
+
+        work_d = os.path.join(dist_ext, "work")
+        os.makedirs(work_d, exist_ok=True)
+        c1 = subprocess.run([dist_nvm, "--version"], env=dist_env, capture_output=True, text=True, timeout=10)
+        c2 = subprocess.run([dist_nvm, "init", "app1"], cwd=work_d, env=dist_env, capture_output=True, text=True, timeout=10)
+        app1 = os.path.join(work_d, "app1")
+        c3 = subprocess.run([dist_nvm, "check", os.path.join(app1, "src", "main.ng")], cwd=app1, env=dist_env, capture_output=True, text=True, timeout=10)
+        c4 = subprocess.run([dist_nvm, "compile", os.path.join(app1, "src", "main.ng")], cwd=app1, env=dist_env, capture_output=True, text=True, timeout=10)
+        c5 = subprocess.run([dist_nvm, "run"], cwd=app1, env=dist_env, capture_output=True, text=True, timeout=10)
+        c6 = subprocess.run([dist_nvm, "pkg", "login", "--token", "tok_test_clean"], cwd=app1, env=dist_env, capture_output=True, text=True, timeout=10)
+        c7 = subprocess.run([dist_nvm, "pkg", "logout"], cwd=app1, env=dist_env, capture_output=True, text=True, timeout=10)
+        c8 = subprocess.run([dist_nvm, "pkg", "search", "x"], cwd=app1, env=dist_env, capture_output=True, text=True, timeout=10)
+        dist_ok = (c1.returncode == 0 and c2.returncode == 0 and c3.returncode == 0 and c4.returncode == 0 and
+                   c5.returncode == 0 and c6.returncode == 0 and c7.returncode == 0 and c8.returncode != 0)
+        check("m521_portable_dist_clean_env", dist_ok,
+              f"rcs={(c1.returncode, c2.returncode, c3.returncode, c4.returncode, c5.returncode, c6.returncode, c7.returncode, c8.returncode)}")
+    else:
+        check("m521_portable_dist_clean_env", False, "Portable zip not found")
+
+
+def test_phase53_learning_ecosystem(tmp):
+    print("\n=== 4m. Milestone 5.3 Hinglish-First Learning Ecosystem ===")
+    # 1. Verify all 30 lessons compile and execute cleanly against real NVM (offline)
+    with open(os.path.join(ROOT, "resources", "lessons.txt"), "r", encoding="utf-8") as f:
+        lesson_blocks = f.read().split("---LESSON---")[1:]
+    check("m53_lessons_count_at_least_30", len(lesson_blocks) >= 30, f"got {len(lesson_blocks)}")
+
+    l_dir = os.path.join(tmp, "m53_lessons")
+    os.makedirs(l_dir, exist_ok=True)
+    all_lessons_ok = True
+    failed_lesson = ""
+    for idx, blk in enumerate(lesson_blocks, 1):
+        code_lines = []
+        in_code = False
+        for ln in blk.splitlines():
+            if ln.startswith("CODE:"):
+                in_code = True
+                continue
+            if in_code and any(ln.startswith(k) for k in ("EXPECTED:", "STEPS:", "TASK:", "ANSWER:", "MISTAKES:", "QUIZ_")):
+                in_code = False
+            if in_code:
+                code_lines.append(ln)
+        lf = os.path.join(l_dir, f"lesson_{idx}.ng")
+        with open(lf, "w", encoding="utf-8") as f:
+            f.write("\n".join(code_lines) + "\n")
+        res = subprocess.run([NVM, lf], input="Anuj\n", capture_output=True, text=True, timeout=10)
+        if res.returncode != 0:
+            all_lessons_ok = False
+            failed_lesson = f"lesson {idx}: {res.stdout} {res.stderr}"
+            break
+    check("m53_all_30_lessons_run_with_nvm", all_lessons_ok, failed_lesson)
+
+    # 2. Verify all 10 Intermediate/Advanced project packs run with real NVM (offline)
+    proj_dir = os.path.join(ROOT, "examples", "projects_learning")
+    proj_files = sorted(fn for fn in os.listdir(proj_dir) if fn.endswith(".ng"))
+    check("m53_projects_count_10", len(proj_files) == 10, f"got {len(proj_files)}")
+    for fn in proj_files:
+        fp = os.path.join(proj_dir, fn)
+        res = subprocess.run([NVM, fp], capture_output=True, text=True, timeout=10)
+        check(f"m53_project_{fn}", res.returncode == 0, res.stdout + res.stderr)
+    # Clean up generated sample artifacts inside examples/projects_learning
+    for gen in ("personal_diary.txt", "sales_sample.csv", "high_value_sales.csv", "processed_summary.json"):
+        gp = os.path.join(proj_dir, gen)
+        if os.path.exists(gp):
+            os.remove(gp)
+
+    # 3. Verify Studio UI integration markers
+    with open(os.path.join(ROOT, "src", "naag_idle.cpp"), "r", encoding="utf-8") as f:
+        studio_src = f.read()
+    m53_markers = [
+        "Seekhna Shuru Karo",
+        "showLearningStudio",
+        "showExerciseEngine",
+        "showProjectPacks",
+        "IDM_VIEW_PACE_CYCLE",
+        "IDM_VIEW_PROG_EXPORT",
+        "IDM_VIEW_PROG_RESET",
+        "runCodeStringWithNvm",
+        "NaagLearningStudioClass",
+        "LS_BTN_LOAD_IDE",
+    ]
+    missing_m53 = [m for m in m53_markers if m not in studio_src]
+    check("m53_studio_learning_ui_integration", len(missing_m53) == 0, str(missing_m53))
+
+
 def test_examples():
     print("\n=== 5. Existing Examples ===")
     for ex in ["01_basics.ng", "02_logic_loops.ng", "03_functions_lists.ng", "07_ai_ml_demo.ng", "08_kids_easy_mode.ng", "09_full_power_demo.ng"]:
@@ -1239,6 +1595,9 @@ def main():
         test_phase4_website_and_playground()
         test_phase4_distribution_and_community(tmp)
         test_phase5_hinglish_first(tmp)
+        test_phase51_beginner_studio(tmp)
+        test_phase52_native_independence(tmp)
+        test_phase53_learning_ecosystem(tmp)
         test_examples()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

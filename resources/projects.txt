@@ -1,0 +1,89 @@
+---PROJECT---
+TITLE: Student Marks Manager
+LEVEL: Intermediate
+FILE: examples/projects_learning/01_student_marks_manager.ng
+GOAL: Multiple students ke marks ki list se total, average aur Merit/Pass status nikalna.
+REQUIREMENTS: math_box, list of dictionaries, har_ek loop, agar condition.
+TASKS: 1. Naya student jodo. 2. Merit threshold 90 karke dekho.
+EXPECTED: Har student ka Total, Avg aur status print ho.
+
+---PROJECT---
+TITLE: Daily Expense Calculator
+LEVEL: Intermediate
+FILE: examples/projects_learning/02_daily_expense_calculator.ng
+GOAL: Roz ke kharch ka total, average aur sabse bada kharch nikalna.
+REQUIREMENTS: math_box, jab_tak loop, parallel lists.
+TASKS: 1. Ek naya item "Kitab" Rs. 200 jodo. 2. Sabse kam kharch bhi print karo.
+EXPECTED: Itemized kharch, Total, Average aur Sabse Bada Kharch print ho.
+
+---PROJECT---
+TITLE: Shop Billing System
+LEVEL: Intermediate
+FILE: examples/projects_learning/03_shop_billing_system.ng
+GOAL: Item rate aur quantity se subtotal, 10% discount aur final bill banana.
+REQUIREMENTS: kaam function, wapas return, arithmetic.
+TASKS: 1. 18% GST bhi jodo. 2. Ek aur item add karo.
+EXPECTED: Subtotal, Discount aur Final Payable print ho.
+
+---PROJECT---
+TITLE: Contact Book
+LEVEL: Intermediate
+FILE: examples/projects_learning/04_contact_book.ng
+GOAL: Contacts ki list mein naam se phone number aur city search karna.
+REQUIREMENTS: list of dictionaries, har_ek, agar ==.
+TASKS: 1. Naya contact add karo. 2. City se search karne ka loop banao.
+EXPECTED: Found contact details print hon.
+
+---PROJECT---
+TITLE: Personal Diary
+LEVEL: Intermediate
+FILE: examples/projects_learning/05_personal_diary.ng
+GOAL: File mein nayi diary entries save aur load karna.
+REQUIREMENTS: file_box (file_likho, file_jodo, file_padho).
+TASKS: 1. Teesra din jodo. 2. file_hai() se check lagao.
+EXPECTED: Sabhi saved diary entries screen par dikhein.
+
+---PROJECT---
+TITLE: CSV Analyzer
+LEVEL: Advanced
+FILE: examples/projects_learning/06_csv_analyzer.ng
+GOAL: CSV data load karke filter karna aur nayi CSV report save karna.
+REQUIREMENTS: file_box, table (csv_kholo, filter_bada, csv_save).
+TASKS: 1. 2 naye products jodo. 2. Filter limit 10000 karke chalao.
+EXPECTED: Total Rows, High Value rows aur saved CSV message dikhe.
+
+---PROJECT---
+TITLE: JSON Utility
+LEVEL: Advanced
+FILE: examples/projects_learning/07_json_utility.ng
+GOAL: JSON config padhna, value update karna aur wapas JSON likhna.
+REQUIREMENTS: json_box (json_padho, json_likho).
+TASKS: 1. Ek naya key "theme":"dark" jodo.
+EXPECTED: App, Level aur Updated JSON print ho.
+
+---PROJECT---
+TITLE: Simple HTTP Backend
+LEVEL: Advanced
+FILE: examples/projects_learning/08_simple_http_backend.ng
+GOAL: Built-in web module se local HTTP portal page taiyaar karna.
+REQUIREMENTS: web (page_banao, heading, para, button, site_chalao).
+TASKS: 1. site_chalao(8088) uncomment karke browser mein http://localhost:8088 kholo.
+EXPECTED: HTTP Backend Page Prepared (Port 8088 ready).
+
+---PROJECT---
+TITLE: Reusable Package Demo
+LEVEL: Advanced
+FILE: examples/projects_learning/09_reusable_package_demo.ng
+GOAL: Static types aur empty-list safety ke saath reusable function likhna.
+REQUIREMENTS: Typed parameters/return (: list, : number), agar guard.
+TASKS: 1. surakshit_max(xs: list): number function bhi banao.
+EXPECTED: Avg([10, 20, 30]) = 20 aur Avg([]) = 0.
+
+---PROJECT---
+TITLE: Data Processing Application
+LEVEL: Advanced
+FILE: examples/projects_learning/10_data_processing_app.ng
+GOAL: Raw text numbers ko saaf karke stats aur JSON summary file banana.
+REQUIREMENTS: text_box, math_box, json_box, file_box, koshish ... pakdo.
+TASKS: 1. Invalid string "xyz" daalkar error handling test karo.
+EXPECTED: Processed Summary JSON screen par aur file mein save ho.

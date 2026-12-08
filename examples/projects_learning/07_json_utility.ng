@@ -1,0 +1,10 @@
+// Project: JSON Utility (Advanced)
+// Goal: Parse JSON config, update fields, and serialize cleanly
+shuru
+    lao "json_box"
+    maan_lo cfg = json_padho("{\"app\":\"NaagLearn\",\"level\":3,\"offline\":true}")
+    dikhao "App: " + cfg["app"]
+    dikhao "Level: " + text(cfg["level"])
+    cfg["level"] = 4
+    dikhao "Updated JSON: " + json_likho(cfg)
+khatam

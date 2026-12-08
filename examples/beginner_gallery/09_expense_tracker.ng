@@ -1,0 +1,18 @@
+// Title: 09. Expense Tracker
+// What: Sums daily expenses and checks against a monthly budget.
+// Concepts: lists, har_ek..toh, agar..toh..warna
+// Expected: Total Kharch: 850 / Budget ke andar hai!
+shuru
+    maan_lo kharch = [200, 150, 320, 180]
+    maan_lo budget = 1000
+    maan_lo kul = 0
+    har_ek k in kharch toh
+        kul = kul + k
+    khatam
+    dikhao "Total Kharch: " + text(kul)
+    agar kul <= budget toh
+        dikhao "Budget ke andar hai!"
+    warna
+        dikhao "Budget se zyada ho gaya!"
+    khatam
+khatam

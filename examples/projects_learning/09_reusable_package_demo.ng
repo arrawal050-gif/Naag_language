@@ -1,0 +1,19 @@
+// Project: Reusable Package Demo (Advanced)
+// Goal: Structure reusable helper functions with static types and error handling
+shuru
+    kaam surakshit_average(xs: list) -> number
+        agar lambai(xs) == 0 toh
+            wapas 0
+        khatam
+        maan_lo sum = 0
+        maan_lo cnt = 0
+        har_ek x in xs toh
+            sum = sum + x
+            cnt = cnt + 1
+        khatam
+        wapas sum / cnt
+    khatam
+
+    dikhao "Avg([10, 20, 30]) = " + text(surakshit_average([10, 20, 30]))
+    dikhao "Avg([]) = " + text(surakshit_average([]))
+khatam

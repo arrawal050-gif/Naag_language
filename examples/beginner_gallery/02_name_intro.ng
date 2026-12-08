@@ -1,0 +1,9 @@
+// Title: 02. Name Introduction
+// What: Stores name and city using maan_lo and introduces the user.
+// Concepts: maan_lo, text concatenation, dikhao
+// Expected: Mera naam Aarav hai aur main Indore se hoon.
+shuru
+    maan_lo naam = "Aarav"
+    maan_lo shehar = "Indore"
+    dikhao "Mera naam " + naam + " hai aur main " + shehar + " se hoon."
+khatam

@@ -1,0 +1,14 @@
+// Title: 10. Shop Bill Calculator
+// What: Calculates item subtotal and 5% GST for a shop bill.
+// Concepts: maan_lo, arithmetic, text()
+// Expected: Subtotal = 500, Final Bill = 525
+shuru
+    maan_lo rice = 220
+    maan_lo dal = 180
+    maan_lo oil = 100
+    maan_lo sub = rice + dal + oil
+    maan_lo gst = sub * 0.05
+    maan_lo bill = sub + gst
+    dikhao "Subtotal = " + text(sub)
+    dikhao "Final Bill = " + text(bill)
+khatam

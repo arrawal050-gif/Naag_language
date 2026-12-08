@@ -1,0 +1,1264 @@
+---LESSON---
+NUMBER: 1
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Computer ko instructions kaise dete hain?
+GOAL: Samajhna ki computer apni marzi se kuch nahi karta; woh hamari likhi hui lines ko upar se neeche ek-ek karke chalata hai.
+ANALOGY: Jaise chai banane ki recipe mein step 1, step 2, step 3 likha hota hai, waise hi computer ko bhi seedhe steps dene padte hain.
+YOUNG_NOTE: Computer ek robot dost hai jo wahi karta hai jo tum likhte ho!
+SENIOR_NOTE: Bilkul aaram se shuru karein: computer har line ko ek-ek karke upar se neeche padhta hai, bilkul kisi checklist ki tarah.
+EXPLANATION: Is line mein hum 'shuru' aur 'khatam' ke beech apni baat likhte hain. Computer pehli line chalata hai, phir doosri line. Koi mushkil English shabd ya symbol zaroori nahi hai.
+CODE:
+shuru
+    dikhao "Step 1: Computer jaag gaya!"
+    dikhao "Step 2: Ab hum code seekhenge."
+khatam
+EXPECTED:
+Step 1: Computer jaag gaya!
+Step 2: Ab hum code seekhenge.
+STEPS:
+1. 'shuru' batata hai ki program yahan se start hoga.
+2. 'dikhao' screen par sandesh likhta hai.
+3. 'khatam' batata hai ki program poora ho gaya.
+TASK: Ek teesri line jodo jo likhe "Step 3: Main taiyaar hoon!"
+TASK_EXPECTED:
+Step 1: Computer jaag gaya!
+Step 2: Ab hum code seekhenge.
+Step 3: Main taiyaar hoon!
+ANSWER:
+shuru
+    dikhao "Step 1: Computer jaag gaya!"
+    dikhao "Step 2: Ab hum code seekhenge."
+    dikhao "Step 3: Main taiyaar hoon!"
+khatam
+MISTAKES: 'shuru' ke baad 'khatam' likhna bhool jaana, ya quotes " " band na karna.
+QUIZ_Q: Computer program ki lines kis order mein chalata hai?
+QUIZ_CHOICES: Upar se neeche ek-ek karke|Neeche se upar|Sirf aakhri line|Random order mein
+QUIZ_ANS: 0
+QUIZ_HINT: Recipe ke steps kaise padhte ho?
+QUIZ_WHY: Computer hamesha pehli line se shuru karke neeche ki taraf ek-ek step chalata hai.
+
+---LESSON---
+NUMBER: 2
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Mera pehla N.A.A.G. program
+GOAL: Apna pehla working N.A.A.G. program likhna aur chalana seekhna.
+ANALOGY: Jaise kisi naye dost se milkar pehle "Namaste" bolte hain, waise hi coding mein pehla program screen par "Namaste Duniya!" likhta hai.
+YOUNG_NOTE: Apna pehla program likhkar F5 dabao aur jaadu dekho!
+SENIOR_NOTE: N.A.A.G. mein aap bina kisi bracket ya semicolon ke seedha 'dikhao "Namaste"' likh sakte hain.
+EXPLANATION: Kisi bhi shabd ya vakya ko " " (double quotes) ke andar likh kar 'dikhao' ke saath likho. Chalo ise chalate hain!
+CODE:
+shuru
+    dikhao "Namaste Duniya!"
+khatam
+EXPECTED:
+Namaste Duniya!
+STEPS:
+1. 'shuru' se program shuru hota hai.
+2. 'dikhao "Namaste Duniya!"' screen par likhta hai.
+3. 'khatam' program ko band karta hai.
+TASK: "Namaste Duniya!" ki jagah "Namaste Bharat!" likh kar chalao.
+TASK_EXPECTED: Namaste Bharat!
+ANSWER:
+shuru
+    dikhao "Namaste Bharat!"
+khatam
+MISTAKES: "Namaste Duniya! likh kar end mein " lagana bhool jaana.
+QUIZ_Q: Screen par Namaste dikhane ke liye kaunsi line sahi hai?
+QUIZ_CHOICES: likho Namaste|dikhao "Namaste"|print = Namaste|shuru "Namaste"
+QUIZ_ANS: 1
+QUIZ_HINT: Screen par kuch dikhane ke liye 'dikhao' aur text ke liye " " use hota hai.
+QUIZ_WHY: Text hamesha " " ke andar hota hai aur 'dikhao' use screen par dikhata hai.
+
+---LESSON---
+NUMBER: 3
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Screen par kuch dikhana
+GOAL: Ek se zyada lines aur numbers ko 'dikhao' se screen par dikhana.
+ANALOGY: Jaise notebook ke alag-alag lines par alag baatein likhte hain, har 'dikhao' nayi line par likhta hai.
+YOUNG_NOTE: Tum jitni baar 'dikhao' likhoge, utni lines screen par aayengi!
+SENIOR_NOTE: Har 'dikhao' statement apne aap nayi line mein output deta hai; numbers bina quotes ke likhe ja sakte hain.
+EXPLANATION: 'dikhao' ke saath aap text ("...") aur seedhe numbers (jaise 100) dono dikha sakte hain.
+CODE:
+shuru
+    dikhao "Mera naam Naag hai."
+    dikhao 2026
+    dikhao "Aaj ka din achha hai!"
+khatam
+EXPECTED:
+Mera naam Naag hai.
+2026
+Aaj ka din achha hai!
+STEPS:
+1. Pehla 'dikhao' ek vakya dikhata hai.
+2. Doosra 'dikhao' seedha number 2026 dikhata hai.
+3. Teesri line phir se text dikhati hai.
+TASK: Apne shehar ka naam aur apni pasandida sankhya dikhao.
+TASK_EXPECTED: Shehar aur number alag lines par dikhai dein.
+ANSWER:
+shuru
+    dikhao "Indore"
+    dikhao 7
+khatam
+MISTAKES: Numbers aur text ko bina '+' ke ek hi line mein jod dena.
+QUIZ_Q: Agar hum 3 baar 'dikhao' likhein toh screen par kitni lines dikhengi?
+QUIZ_CHOICES: 1 line|2 lines|3 lines|Koi line nahi
+QUIZ_ANS: 2
+QUIZ_HINT: Har 'dikhao' apni ek nayi line print karta hai.
+QUIZ_WHY: Har 'dikhao' statement screen par ek alag line banata hai.
+
+---LESSON---
+NUMBER: 4
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Computer se sawaal poochna
+GOAL: 'pucho' ki madad se user se keyboard par jawab lena.
+ANALOGY: Jaise teacher class mein student se naam poochte hain aur yaad rakhte hain, waise hi computer 'pucho' se sawaal poochta hai.
+YOUNG_NOTE: Ab computer tumse baat karega!
+SENIOR_NOTE: Jab program 'pucho' par rukta hai, toh neeche keyboard se apna jawab type karke Enter dabayein.
+EXPLANATION: Is line mein hum 'pucho' likhkar sawaal poochte hain, aur jawab ko 'maan_lo' ke saath ek naam mein save kar lete hain.
+CODE:
+shuru
+    maan_lo naam = pucho "Aapka naam kya hai?"
+    dikhao "Namaste " + naam
+khatam
+EXPECTED:
+Namaste <aapka naam>
+STEPS:
+1. 'pucho "Aapka naam kya hai?"' screen par sawaal dikhata hai aur jawab ka intezaar karta hai.
+2. User jo type karta hai, woh 'naam' mein save ho jata hai.
+3. 'dikhao "Namaste " + naam' jawab ko jodkar screen par dikhata hai.
+TASK: User se unke shehar ka naam poochho aur "Swagat hai " + city dikhao.
+TASK_EXPECTED: Swagat hai <shehar>
+ANSWER:
+shuru
+    maan_lo city = pucho "Aapka shehar?"
+    dikhao "Swagat hai " + city
+khatam
+MISTAKES: 'pucho' ke jawab ko kisi naam (jaise 'naam') mein save na karna.
+QUIZ_Q: User se keyboard par input lene ke liye kaunsa shabd use hota hai?
+QUIZ_CHOICES: dikhao|pucho|maan_lo|khatam
+QUIZ_ANS: 1
+QUIZ_HINT: Sawaal poochne ke liye kaunsa Hinglish shabd hai?
+QUIZ_WHY: 'pucho' user se input maangta hai, jabki 'dikhao' screen par output deta hai.
+
+---LESSON---
+NUMBER: 5
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Apna naam aur information rakhna
+GOAL: 'maan_lo' se memory mein variables (boxes) banana aur use karna.
+ANALOGY: Rasoi ke dabbon par jaise chini aur namak ka label laga hota hai, waise hi 'maan_lo' ek labelled dabba (variable) banata hai.
+YOUNG_NOTE: 'maan_lo' matlab ek jaadui box jismein tum apna score ya naam rakh sakte ho!
+SENIOR_NOTE: 'maan_lo' se hum kisi value ko ek aasan naam de dete hain taaki baad mein use dobara istemal kar sakein.
+EXPLANATION: 'maan_lo' ke baad box ka naam, phir '=', aur phir jo value rakhni hai woh likhte hain.
+CODE:
+shuru
+    maan_lo dost = "Riya"
+    maan_lo umar = 14
+    dikhao dost + " ki umar " + text(umar) + " saal hai."
+khatam
+EXPECTED:
+Riya ki umar 14 saal hai.
+STEPS:
+1. 'dost' box mein "Riya" rakha gaya.
+2. 'umar' box mein 14 rakha gaya.
+3. 'text(umar)' number 14 ko text banata hai taaki vakya ke saath jud sake.
+TASK: 'school' aur 'class_num' naam ke do boxes banao aur print karo.
+TASK_EXPECTED: School aur class ka naam screen par dikhe.
+ANSWER:
+shuru
+    maan_lo school = "Vidya Mandir"
+    maan_lo class_num = 6
+    dikhao school + " Class " + text(class_num)
+khatam
+MISTAKES: Variable ke naam mein space dena (jaise 'mera naam' galat hai, 'mera_naam' likho).
+QUIZ_Q: Agar 'maan_lo score = 50' likha hai, toh 'score' kya hai?
+QUIZ_CHOICES: Ek galti|Ek box (variable) jismein 50 rakha hai|Ek command|Sirf comment
+QUIZ_ANS: 1
+QUIZ_HINT: 'maan_lo' memory mein ek labelled box banata hai.
+QUIZ_WHY: 'score' ek variable hai jismein 50 save kiya gaya hai.
+
+---LESSON---
+NUMBER: 6
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Numbers ke saath calculation
+GOAL: Computer se +, -, *, / ke zariye hisab karwana.
+ANALOGY: Bilkul ek calculator ki tarah, lekin aap apna khud ka formula likh sakte hain.
+YOUNG_NOTE: Maths ka homework check karne ke liye apna calculator banao!
+SENIOR_NOTE: '+' jodta hai, '-' ghatata hai, '*' guna karta hai aur '/' bhaag karta hai.
+EXPLANATION: Do numbers ko 'maan_lo' mein rakhkar unka jod, ghataav, guna aur bhaag turant nikal sakte hain.
+CODE:
+shuru
+    maan_lo a = 24
+    maan_lo b = 6
+    dikhao "Jod = " + text(a + b)
+    dikhao "Ghataav = " + text(a - b)
+    dikhao "Guna = " + text(a * b)
+    dikhao "Bhaag = " + text(a / b)
+khatam
+EXPECTED:
+Jod = 30
+Ghataav = 18
+Guna = 144
+Bhaag = 4
+STEPS:
+1. a mein 24 aur b mein 6 rakha.
+2. a + b, a - b, a * b, a / b calculate hue.
+3. text(...) ke saath label lagakar dikhaya gaya.
+TASK: 100 rupaye mein se 35 rupaye kharch karne par kitne bache, yeh dikhao.
+TASK_EXPECTED: Bache = 65
+ANSWER:
+shuru
+    maan_lo paise = 100
+    maan_lo kharch = 35
+    dikhao "Bache = " + text(paise - kharch)
+khatam
+MISTAKES: Kisi number ko 0 se divide karna (jaise 10 / 0), jo error deta hai.
+QUIZ_Q: 8 * 5 ka matlab kya hota hai?
+QUIZ_CHOICES: 8 + 5|8 mein se 5 ghatana|8 ko 5 se guna (multiply) karna|8 ko 5 se divide karna
+QUIZ_ANS: 2
+QUIZ_HINT: '*' symbol guna (multiplication) ke liye use hota hai.
+QUIZ_WHY: Computer keyboard mein multiply ke liye '*' symbol hota hai, isliye 8 * 5 = 40.
+
+---LESSON---
+NUMBER: 7
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Text aur numbers mein difference
+GOAL: Samajhna ki "25" (text) aur 25 (number) alag cheezein hain aur number() / text() se kaise badalte hain.
+ANALOGY: Jaise ghar ka number plate "25" ek naam hai, aur 25 laddoo ek ginti hai - dono alag hain!
+YOUNG_NOTE: Quotes " " ke andar jo bhi hai woh text ban jata hai, bhale hi usmein number likha ho!
+SENIOR_NOTE: 'pucho' se aaya hua jawab hamesha text hota hai; us par hisab karne ke liye 'number(...)' lagate hain.
+EXPLANATION: "10" + "20" karne par "1020" judta hai, jabki 10 + 20 karne par 30 aata hai!
+CODE:
+shuru
+    maan_lo t1 = "10"
+    maan_lo t2 = "20"
+    dikhao "Text jod = " + (t1 + t2)
+    maan_lo n1 = number(t1)
+    maan_lo n2 = number(t2)
+    dikhao "Number jod = " + text(n1 + n2)
+khatam
+EXPECTED:
+Text jod = 1020
+Number jod = 30
+STEPS:
+1. "10" aur "20" quotes mein hain, isliye text ki tarah chipak gaye ("1020").
+2. number(t1) ne "10" ko asli number 10 banaya.
+3. Ab 10 + 20 = 30 sahi nikla.
+TASK: "50" aur "25" ko number() se number banakar unka antar (difference) dikhao.
+TASK_EXPECTED: 25
+ANSWER:
+shuru
+    maan_lo x = number("50")
+    maan_lo y = number("25")
+    dikhao x - y
+khatam
+MISTAKES: Number aur text ko seedha '+' karke galat result paana.
+QUIZ_Q: "5" + "5" ka output kya aayega?
+QUIZ_CHOICES: 10|55|0|Error
+QUIZ_ANS: 1
+QUIZ_HINT: Dono quotes " " ke andar hain, isliye yeh text hain!
+QUIZ_WHY: Do text ko '+' karne par woh aapas mein chipak jaate hain, isliye "55" aayega.
+
+---LESSON---
+NUMBER: 8
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Galti hone par kya karein?
+GOAL: Error messages ko darne ke bajaye padhkar theek karna seekhna.
+ANALOGY: Jaise car ke dashboard par warning light batati hai ki petrol kam hai, waise hi error message batata hai ki kahan sudhar karna hai.
+YOUNG_NOTE: Galti hona bilkul normal hai - har bada programmer galtiyon se hi seekhta hai!
+SENIOR_NOTE: Jab bhi error aaye, neeche output box mein line number aur Hinglish sujhaav dhyan se padhein.
+EXPLANATION: Agar aap koi aisa variable dikhao jo banaya hi nahi gaya, ya 'khatam' bhool jao, toh Naag Studio aapko Hinglish mein batata hai ki kya missing hai.
+CODE:
+shuru
+    maan_lo kitab = "Naag Guide"
+    dikhao "Kitab ka naam: " + kitab
+khatam
+EXPECTED:
+Kitab ka naam: Naag Guide
+STEPS:
+1. Pehle 'maan_lo kitab' banaya gaya.
+2. Phir 'dikhao' mein wahi sahi naam 'kitab' use hua.
+3. Agar hum 'kitaab' (galat spelling) likhte toh 'Undefined variable' error aata.
+TASK: Neeche 'kitab' ki spelling jaanboojhkar galat karke run karo, error padho, aur phir wapas theek karo.
+TASK_EXPECTED: Kitab ka naam: Naag Guide
+ANSWER:
+shuru
+    maan_lo kitab = "Naag Guide"
+    dikhao "Kitab ka naam: " + kitab
+khatam
+MISTAKES: Variable banate waqt ek spelling likhna aur use karte waqt doosri spelling likhna.
+QUIZ_Q: Agar screen par aaye: "'umr' naam ki koi value nahi mili", toh kya karna chahiye?
+QUIZ_CHOICES: Computer band kar dein|Check karein ki 'maan_lo umr = ...' pehle likha hai ya spelling sahi hai|Sab delete kar dein|Naya computer kharidein
+QUIZ_ANS: 1
+QUIZ_HINT: Error khud bata raha hai ki 'umr' naam ki value nahi mili.
+QUIZ_WHY: Iska matlab variable banaya nahi gaya ya naam ki spelling alag hai.
+
+---LESSON---
+NUMBER: 9
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Ek chhota introduction program
+GOAL: Ab tak seekhe sabhi steps (dikhao, maan_lo, calculation, text) ko ek saath jodna.
+ANALOGY: Jaise apna visiting card banana jismein naam, shehar aur ek chhoti jaankari likhi ho.
+YOUNG_NOTE: Apna digital ID card banao!
+SENIOR_NOTE: Is program mein hum kai variables ko saath mein jodkar ek sundar parichay card banate hain.
+EXPLANATION: Yeh ek poora chhota program hai jo kisi vyakti ka parichay sundar tarike se screen par dikhata hai.
+CODE:
+shuru
+    maan_lo naam = "Ananya"
+    maan_lo shehar = "Bhopal"
+    maan_lo janam_saal = 2012
+    maan_lo umar = 2026 - janam_saal
+    dikhao "=== Mera Parichay ==="
+    dikhao "Naam: " + naam
+    dikhao "Shehar: " + shehar
+    dikhao "Umar: " + text(umar) + " saal"
+khatam
+EXPECTED:
+=== Mera Parichay ===
+Naam: Ananya
+Shehar: Bhopal
+Umar: 14 saal
+STEPS:
+1. Naam, shehar aur janam_saal store kiye.
+2. 2026 - janam_saal se umar khud calculate hui.
+3. Sabko saaf-suthri lines mein dikhaya gaya.
+TASK: Naam, shehar aur janam_saal apna daalkar apna parichay card chalao.
+TASK_EXPECTED: Aapka apna parichay card screen par aaye.
+ANSWER:
+shuru
+    maan_lo naam = "Raj"
+    maan_lo shehar = "Indore"
+    maan_lo janam_saal = 1995
+    maan_lo umar = 2026 - janam_saal
+    dikhao "=== Mera Parichay ==="
+    dikhao "Naam: " + naam
+    dikhao "Shehar: " + shehar
+    dikhao "Umar: " + text(umar) + " saal"
+khatam
+MISTAKES: 'umar' print karte waqt 'text(umar)' lagana bhool jaana.
+QUIZ_Q: Is program mein 'umar' kaise nikali gayi?
+QUIZ_CHOICES: Seedha 14 likhkar|2026 mein se janam_saal ghatakar|User se poochkar|List se
+QUIZ_ANS: 1
+QUIZ_HINT: Line 5 dekho: 'maan_lo umar = 2026 - janam_saal'.
+QUIZ_WHY: Computer ne 2026 - 2012 khud calculate karke 14 nikala.
+
+---LESSON---
+NUMBER: 10
+LEVEL: LEVEL 1 - Bilkul Shuruaat
+TITLE: Mera pehla practical project
+GOAL: Level 1 ke sabhi concepts se ek chhota Shopping Receipt Calculator banana.
+ANALOGY: Dukaan par bill banne ki machine ki tarah: item ka daam * quantity = total bill!
+YOUNG_NOTE: Apni mini dukaan ka billing system banao!
+SENIOR_NOTE: Yeh real-life hisab ka program hai jo quantity aur daam lekar kul bill batata hai.
+EXPLANATION: Chalo ek mini dukaan ka bill banate hain jismein do items ka kul hisab ho.
+CODE:
+shuru
+    maan_lo item1 = "Notebook"
+    maan_lo rate1 = 45
+    maan_lo qty1 = 3
+    maan_lo item2 = "Pen"
+    maan_lo rate2 = 10
+    maan_lo qty2 = 5
+    maan_lo total = (rate1 * qty1) + (rate2 * qty2)
+    dikhao "--- Dukaan Bill ---"
+    dikhao item1 + " x" + text(qty1) + " = Rs." + text(rate1 * qty1)
+    dikhao item2 + " x" + text(qty2) + " = Rs." + text(rate2 * qty2)
+    dikhao "Kul Bill = Rs." + text(total)
+khatam
+EXPECTED:
+--- Dukaan Bill ---
+Notebook x3 = Rs.135
+Pen x5 = Rs.50
+Kul Bill = Rs.185
+STEPS:
+1. Har item ka rate aur quantity store kiya.
+2. (rate1 * qty1) + (rate2 * qty2) se kul bill nikala.
+3. Bill ko saaf format mein print kiya.
+TASK: Ek teesra item "Eraser" (rate 5, qty 4) jodo aur naya Kul Bill nikalo.
+TASK_EXPECTED: Kul Bill = Rs.205
+ANSWER:
+shuru
+    maan_lo total = (45 * 3) + (10 * 5) + (5 * 4)
+    dikhao "Kul Bill = Rs." + text(total)
+khatam
+MISTAKES: Brackets () sahi se na lagana jab + aur * saath hon.
+QUIZ_Q: Agar rate = 20 aur qty = 4 ho, toh (rate * qty) kitna hoga?
+QUIZ_CHOICES: 24|80|16|5
+QUIZ_ANS: 1
+QUIZ_HINT: 20 ko 4 se multiply karo.
+QUIZ_WHY: 20 * 4 = 80 rupaye hota hai.
+
+---LESSON---
+NUMBER: 11
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Agar aisa ho toh kya karein?
+GOAL: 'agar ... toh ... khatam' se computer ko faisle (decisions) lena sikhana.
+ANALOGY: Agar bahar baarish ho rahi hai, toh chhata le lo - bilkul aise hi computer shart check karta hai!
+YOUNG_NOTE: Computer ab khud soch kar faisla karega!
+SENIOR_NOTE: 'agar' ke baad shart (condition) likhte hain aur 'toh' ke baad woh kaam jo shart sahi hone par hoga.
+EXPLANATION: 'agar score >= 33 toh' ka matlab hai ki agar score 33 ya usse zyada hai, toh andar likhi line chalegi.
+CODE:
+shuru
+    maan_lo marks = 78
+    agar marks >= 33 toh
+        dikhao "Badhai ho! Aap pass ho gaye."
+    khatam
+khatam
+EXPECTED:
+Badhai ho! Aap pass ho gaye.
+STEPS:
+1. marks mein 78 rakha gaya.
+2. Computer ne check kiya: kya 78 >= 33 sahi hai? Haan!
+3. Isliye andar ki line chali aur 'khatam' par block band hua.
+TASK: Agar 'temperature > 35' ho toh "Garmi zyada hai, paani piyo!" dikhao.
+TASK_EXPECTED: Garmi zyada hai, paani piyo!
+ANSWER:
+shuru
+    maan_lo temperature = 40
+    agar temperature > 35 toh
+        dikhao "Garmi zyada hai, paani piyo!"
+    khatam
+khatam
+MISTAKES: 'agar' block ka 'khatam' likhna bhool jaana, ya '==' ki jagah '=' likh dena.
+QUIZ_Q: Barabari check karne ke liye (kya x 10 ke barabar hai?) kya likhte hain?
+QUIZ_CHOICES: x = 10|x == 10|x != 10|x > 10
+QUIZ_ANS: 1
+QUIZ_HINT: Ek '=' value rakhne ke liye hota hai, aur do '==' compare karne ke liye!
+QUIZ_WHY: 'x == 10' check karta hai ki x ki value 10 ke barabar hai ya nahi.
+
+---LESSON---
+NUMBER: 12
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Nahi toh kya karein?
+GOAL: 'warna' (else) aur 'nahi_to' (else-if) se do ya zyada raste banana.
+ANALOGY: Traffic signal par: agar hara hai toh chalo, nahi toh (warna) ruko!
+YOUNG_NOTE: Sahi aur galat dono cases ke liye alag message dikhao!
+SENIOR_NOTE: Jab 'agar' ki shart poori na ho, tab computer apne aap 'warna' ke andar ka code chalata hai.
+EXPLANATION: 'agar ... toh' ke baad 'warna' likhne se aap bata sakte hain ki shart galat hone par kya karna hai.
+CODE:
+shuru
+    maan_lo umar = 16
+    agar umar >= 18 toh
+        dikhao "Aap vote de sakte hain."
+    warna
+        dikhao "Abhi vote dene ke liye 18 saal ke hone ka intezaar karein."
+    khatam
+khatam
+EXPECTED:
+Abhi vote dene ke liye 18 saal ke hone ka intezaar karein.
+STEPS:
+1. umar = 16 hai, jo 18 se chhota hai.
+2. 'agar' ki shart galat nikli, isliye computer 'warna' mein gaya.
+3. 'khatam' par poora if-else block band hua.
+TASK: Agar balance >= 500 toh "Ticket book ho sakti hai" warna "Balance kam hai" dikhao.
+TASK_EXPECTED: Balance ke hisab se sahi sandesh dikhe.
+ANSWER:
+shuru
+    maan_lo balance = 300
+    agar balance >= 500 toh
+        dikhao "Ticket book ho sakti hai"
+    warna
+        dikhao "Balance kam hai"
+    khatam
+khatam
+MISTAKES: 'warna' ke baad galti se 'toh' likh dena ('warna' akela likha jata hai).
+QUIZ_Q: 'warna' kab chalta hai?
+QUIZ_CHOICES: Jab 'agar' sahi ho|Jab 'agar' galat ho|Hamesha|Kabhi nahi
+QUIZ_ANS: 1
+QUIZ_HINT: 'warna' ka matlab hi 'nahi toh' hota hai.
+QUIZ_WHY: Jab 'agar' ki shart false hoti hai, tabhi 'warna' block chalta hai.
+
+---LESSON---
+NUMBER: 13
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Baar-baar kaam karwana
+GOAL: 'jab_tak' loop se kisi kaam ko bina baar-baar likhe repeat karwana.
+ANALOGY: Jaise jab tak balti bhar nahi jati, tab tak nal khula rakhte hain - 'jab_tak' bilkul wahi karta hai!
+YOUNG_NOTE: Ek hi cheez 10 baar likhne ki zaroorat nahi - loop se 2 line mein karwao!
+SENIOR_NOTE: Dhyan rakhein ki loop ke andar ginti badhate rahein (jaise i = i + 1), taaki loop samay par ruk sake.
+EXPLANATION: 'jab_tak i <= 5 toh' ka matlab hai ki jab tak i 5 ya usse chhota hai, andar wala kaam chalao.
+CODE:
+shuru
+    maan_lo i = 1
+    jab_tak i <= 5 toh
+        dikhao "Ginti: " + text(i)
+        i = i + 1
+    khatam
+khatam
+EXPECTED:
+Ginti: 1
+Ginti: 2
+Ginti: 3
+Ginti: 4
+Ginti: 5
+STEPS:
+1. i ko 1 se shuru kiya.
+2. Har chakkar mein i dikhaya aur i = i + 1 se 1 badhaya.
+3. Jab i = 6 hua, toh i <= 5 galat ho gaya aur loop ruk gaya.
+TASK: 10 se 1 tak ulti ginti (countdown) dikhao.
+TASK_EXPECTED: 10 se 1 tak ulti ginti dikhe.
+ANSWER:
+shuru
+    maan_lo c = 10
+    jab_tak c >= 1 toh
+        dikhao c
+        c = c - 1
+    khatam
+khatam
+MISTAKES: Loop ke andar 'i = i + 1' likhna bhool jaana (jisse loop kabhi nahi rukta).
+QUIZ_Q: Agar 'jab_tak i <= 3' ke andar 'i = i + 1' na likhein aur i = 1 ho, toh kya hoga?
+QUIZ_CHOICES: Loop 3 baar chalega|Loop ek baar bhi nahi chalega|Loop hamesha chalta rahega (rukega nahi)|Error aayega
+QUIZ_ANS: 2
+QUIZ_HINT: Agar i hamesha 1 hi rahega, toh kya i <= 3 kabhi galat hoga?
+QUIZ_WHY: i badhega hi nahi toh shart hamesha sahi rahegi aur loop rukega nahi.
+
+---LESSON---
+NUMBER: 14
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Counting aur calculations
+GOAL: Loop ke andar jod (sum) aur pahada (multiplication table) banana.
+ANALOGY: Jaise gullak mein roz sikke daalkar kul paise ginte hain, waise hi loop mein 'total = total + i' jodte hain.
+YOUNG_NOTE: Kisi bhi number ka pahada (table) 5 line ke code se banao!
+SENIOR_NOTE: Pahale 'total = 0' rakh lete hain, phir har step par nayi sankhya usmein jodte jaate hain.
+EXPLANATION: Chalo 1 se 5 tak ke sabhi numbers ka jod aur 7 ka pahada ek loop se nikalte hain.
+CODE:
+shuru
+    maan_lo total = 0
+    maan_lo i = 1
+    jab_tak i <= 5 toh
+        total = total + i
+        i = i + 1
+    khatam
+    dikhao "1 se 5 ka jod = " + text(total)
+khatam
+EXPECTED:
+1 se 5 ka jod = 15
+STEPS:
+1. total shuru mein 0 hai.
+2. Loop mein total mein 1, 2, 3, 4, 5 ek-ek karke juda.
+3. Loop ke bahar aakar aakhri total (15) dikhaya gaya.
+TASK: 5 ka pahada (5 x 1 = 5 se 5 x 10 = 50) print karo.
+TASK_EXPECTED: 5 ka poora pahada dikhe.
+ANSWER:
+shuru
+    maan_lo i = 1
+    jab_tak i <= 10 toh
+        dikhao "5 x " + text(i) + " = " + text(5 * i)
+        i = i + 1
+    khatam
+khatam
+MISTAKES: 'total = 0' ko loop ke andar rakh dena (jisse woh har baar 0 ho jata hai).
+QUIZ_Q: 1 se 4 tak ka jod (1 + 2 + 3 + 4) kitna hota hai?
+QUIZ_CHOICES: 8|9|10|12
+QUIZ_ANS: 2
+QUIZ_HINT: 1 + 2 = 3, 3 + 3 = 6, 6 + 4 = ?
+QUIZ_WHY: 1 + 2 + 3 + 4 = 10 hota hai.
+
+---LESSON---
+NUMBER: 15
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Lists banana
+GOAL: Ek hi naam ke andar kai items (list) rakhna aur 'har_ek' se unhe padhna.
+ANALOGY: Jaise bazaar ki shopping list mein ek ke baad ek samaan likha hota hai, waise hi N.A.A.G. mein [ ] ke andar list banti hai.
+YOUNG_NOTE: Apne doston ke naam ya pasandida khel ek list mein rakho!
+SENIOR_NOTE: List [ ] square brackets mein banti hai aur 'har_ek' ek-ek item nikal kar deta hai.
+EXPLANATION: Jab kai saari cheezein ek saath rakhni hon, toh unhe [ ] mein comma lagakar rakhte hain.
+CODE:
+shuru
+    maan_lo fal = ["Aam", "Kela", "Seb"]
+    har_ek f in fal toh
+        dikhao "Mujhe " + f + " pasand hai."
+    khatam
+khatam
+EXPECTED:
+Mujhe Aam pasand hai.
+Mujhe Kela pasand hai.
+Mujhe Seb pasand hai.
+STEPS:
+1. 'fal' naam ki list mein 3 fal rakhe.
+2. 'har_ek f in fal toh' ne har baar ek fal 'f' mein diya.
+3. Teeno fal ek-ek karke print hue.
+TASK: 4 doston ke naam ki list banao aur sabko "Namaste <naam>" bolo.
+TASK_EXPECTED: Sabhi 4 doston ke liye Namaste print ho.
+ANSWER:
+shuru
+    maan_lo dost = ["Aman", "Neha", "Kabir", "Sara"]
+    har_ek d in dost toh
+        dikhao "Namaste " + d
+    khatam
+khatam
+MISTAKES: List mein items ke beech comma ',' lagana bhool jaana.
+QUIZ_Q: N.A.A.G. mein list kis bracket mein banti hai?
+QUIZ_CHOICES: ( )|[ ]|{ }|< >
+QUIZ_ANS: 1
+QUIZ_HINT: Line 2 mein dekho: ["Aam", "Kela", "Seb"].
+QUIZ_WHY: Square brackets [ ] se list banti hai.
+
+---LESSON---
+NUMBER: 16
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: List mein se information nikalna
+GOAL: Position number (index 0, 1, 2) aur lambai() se list ke items nikalna.
+ANALOGY: Train ke dabbe jaise 0 se gine jaate hain maan lo, computer mein list ki ginti hamesha 0 se shuru hoti hai!
+YOUNG_NOTE: Yaad rakho: pehla item position 0 par hota hai, 1 par nahi!
+SENIOR_NOTE: List ki pehli cheez paane ke liye list[0] likhte hain, aur kul kitne items hain yeh 'lambai(list)' batata hai.
+EXPLANATION: List mein kisi ek item ko seedha nikalne ke liye uska position number [0], [1] likhte hain.
+CODE:
+shuru
+    maan_lo rang = ["Laal", "Neela", "Hara", "Peela"]
+    dikhao "Pehla rang: " + rang[0]
+    dikhao "Teesra rang: " + rang[2]
+    dikhao "Kul rang: " + text(lambai(rang))
+khatam
+EXPECTED:
+Pehla rang: Laal
+Teesra rang: Hara
+Kul rang: 4
+STEPS:
+1. rang[0] pehla item ("Laal") deta hai.
+2. rang[2] teesra item ("Hara") deta hai.
+3. lambai(rang) kul ginti 4 batata hai.
+TASK: Ek list [10, 20, 30] banao aur pehle aur aakhri item ka jod dikhao.
+TASK_EXPECTED: 40
+ANSWER:
+shuru
+    maan_lo nums = [10, 20, 30]
+    dikhao nums[0] + nums[2]
+khatam
+MISTAKES: 4 items ki list mein list[4] maangna (kyunki valid positions 0, 1, 2, 3 hi hoti hain).
+QUIZ_Q: Agar list = ["A", "B", "C"], toh list[1] kya dega?
+QUIZ_CHOICES: "A"|"B"|"C"|Error
+QUIZ_ANS: 1
+QUIZ_HINT: Ginti 0 se shuru hoti hai: 0 par "A", 1 par kya hoga?
+QUIZ_WHY: Position 0 par "A" hai aur position 1 par "B" hai.
+
+---LESSON---
+NUMBER: 17
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Functions banana
+GOAL: 'kaam' se ek reusable code block banana jise baar-baar bula sakein.
+ANALOGY: Jaise washing machine mein ek button dabane se poora kaam ho jata hai, waise hi 'kaam' ek naam ke andar kai steps save kar leta hai.
+YOUNG_NOTE: Apna khud ka naya command banao!
+SENIOR_NOTE: Jab koi kaam baar-baar karna ho, toh use 'kaam' mein band kar dein aur jab chahiye tab naam se bula lein.
+EXPLANATION: 'kaam' ke baad function ka naam aur () likhte hain. Jab program mein use bulate hain, tab uske andar ka code chalta hai.
+CODE:
+shuru
+    kaam swagat()
+        dikhao "===================="
+        dikhao "A.R. Labs mein Swagat!"
+        dikhao "===================="
+    khatam
+
+    swagat()
+    swagat()
+khatam
+EXPECTED:
+====================
+A.R. Labs mein Swagat!
+====================
+====================
+A.R. Labs mein Swagat!
+====================
+STEPS:
+1. 'kaam swagat()' ne ek naya kaam banaya.
+2. Pehli baar 'swagat()' bulane par 3 lines print huin.
+3. Doosri baar bulane par wahi kaam phir se bina code doharaye hua.
+TASK: 'kaam alvida()' banao jo 2 lines mein goodbye kahe, aur use bulao.
+TASK_EXPECTED: Goodbye message screen par dikhe.
+ANSWER:
+shuru
+    kaam alvida()
+        dikhao "Dhanyavaad!"
+        dikhao "Phir milenge."
+    khatam
+    alvida()
+khatam
+MISTAKES: Function banana lekin use bulana (call karna) bhool jaana.
+QUIZ_Q: Function banane ke liye N.A.A.G. mein kaunsa shabd use hota hai?
+QUIZ_CHOICES: kaam|shuru|jab_tak|wapas
+QUIZ_ANS: 0
+QUIZ_HINT: Hinglish mein kisi task ya function ko 'kaam' kehte hain.
+QUIZ_WHY: 'kaam' ek reusable function banata hai.
+
+---LESSON---
+NUMBER: 18
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Functions mein information dena
+GOAL: Function ko () ke andar inputs (parameters) bhejna.
+ANALOGY: Jaise juice machine mein kabhi aam aur kabhi santra daalte hain aur wahi kaam alag fal par hota hai.
+YOUNG_NOTE: Ek hi function sabke liye alag-alag kaam karega!
+SENIOR_NOTE: Bracket () ke andar jo naam likhte hain, usmein bahar se bheji hui value aati hai.
+EXPLANATION: 'kaam namaste_bolo(naam)' mein 'naam' woh jaankari hai jo hum function ko bulate waqt dete hain.
+CODE:
+shuru
+    kaam namaste_bolo(naam)
+        dikhao "Namaste, " + naam + "! Kaise ho?"
+    khatam
+
+    namaste_bolo("Meera")
+    namaste_bolo("Vikram")
+khatam
+EXPECTED:
+Namaste, Meera! Kaise ho?
+Namaste, Vikram! Kaise ho?
+STEPS:
+1. 'namaste_bolo("Meera")' ne naam mein "Meera" bheja.
+2. 'namaste_bolo("Vikram")' ne naam mein "Vikram" bheja.
+3. Ek hi function ne dono ke liye kaam kiya.
+TASK: 'kaam varg(n)' banao jo kisi number n ka square (n * n) dikhaye.
+TASK_EXPECTED: varg(6) chalane par 36 dikhe.
+ANSWER:
+shuru
+    kaam varg(n)
+        dikhao n * n
+    khatam
+    varg(6)
+khatam
+MISTAKES: Function mein 2 inputs maangna lekin bulate waqt sirf 1 dena.
+QUIZ_Q: Agar 'kaam jod(a, b)' likha hai, toh 'jod(4, 5)' mein 'b' ki value kya hogi?
+QUIZ_CHOICES: 4|5|9|0
+QUIZ_ANS: 1
+QUIZ_HINT: Pehli value 'a' mein aur doosri value 'b' mein jaati hai.
+QUIZ_WHY: Pehla input 4 'a' mein aur doosra input 5 'b' mein jata hai.
+
+---LESSON---
+NUMBER: 19
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Functions se result lena
+GOAL: 'wapas' (return) ki madad se function ka answer wapas lena aur hisab mein use karna.
+ANALOGY: Jaise darzi ko kapda dete hain aur woh silkar shirt wapas deta hai - 'wapas' bilkul wahi karta hai!
+YOUNG_NOTE: Function ab tumhe answer wapas bhejega!
+SENIOR_NOTE: 'dikhao' sirf screen par likhta hai, jabki 'wapas' answer ko program mein aage use karne ke liye lautaata hai.
+EXPLANATION: Jab function ke andar calculation ho jaye, toh 'wapas' likhkar result bhej sakte hain.
+CODE:
+shuru
+    kaam kul_jod(x, y)
+        wapas x + y
+    khatam
+
+    maan_lo ans = kul_jod(15, 25)
+    dikhao "Result = " + text(ans)
+    dikhao "Double = " + text(ans * 2)
+khatam
+EXPECTED:
+Result = 40
+Double = 80
+STEPS:
+1. kul_jod(15, 25) ne 40 compute karke 'wapas' bheja.
+2. Woh 40 'ans' mein save hua.
+3. Ab humne 'ans * 2' bhi kar liya!
+TASK: 'kaam chhoot(bill, percent)' banao jo discount ke baad ki keemat wapas kare.
+TASK_EXPECTED: 1000 par 10% chhoot = 900
+ANSWER:
+shuru
+    kaam chhoot(bill, percent)
+        wapas bill - (bill * percent / 100)
+    khatam
+    dikhao chhoot(1000, 10)
+khatam
+MISTAKES: 'wapas' ke baad bhi code likhna (wapas ke baad function turant ruk jata hai).
+QUIZ_Q: Function se answer baahar bhejne ke liye kaunsa shabd use hota hai?
+QUIZ_CHOICES: dikhao|wapas|khatam|agar
+QUIZ_ANS: 1
+QUIZ_HINT: Hindi mein 'return' ko kya kehte hain?
+QUIZ_WHY: 'wapas' function ka result bulane wali jagah par lautaata hai.
+
+---LESSON---
+NUMBER: 20
+LEVEL: LEVEL 2 - Sochna Aur Samajhna
+TITLE: Student marks calculator
+GOAL: Level 2 ke sabhi concepts (list, loop, agar/warna, kaam) se ek Student Marks Report banana.
+ANALOGY: School ke report card ki tarah: marks jodo, average nikalo, aur grade batao!
+YOUNG_NOTE: Apna khud ka mini Report Card generator banao!
+SENIOR_NOTE: Yeh Level 2 ka capstone project hai jo list aur decision logic ko ek saath jodta hai.
+EXPLANATION: Is program mein hum 5 subjects ke marks ki list lekar total, percentage aur Pass/Fail result nikalenge.
+CODE:
+shuru
+    kaam grade_batao(pct)
+        agar pct >= 75 toh
+            wapas "Distinction"
+        warna
+            agar pct >= 50 toh
+                wapas "Pass"
+            warna
+                wapas "Aur Mehnat Karein"
+            khatam
+        khatam
+    khatam
+
+    maan_lo marks = [82, 76, 90, 68, 84]
+    maan_lo kul_marks = 0
+    har_ek m in marks toh
+        kul_marks = kul_marks + m
+    khatam
+    maan_lo pct = kul_marks / 5
+    dikhao "Total = " + text(kul_marks) + " / 500"
+    dikhao "Percentage = " + text(pct) + "%"
+    dikhao "Result = " + grade_batao(pct)
+khatam
+EXPECTED:
+Total = 400 / 500
+Percentage = 80%
+Result = Distinction
+STEPS:
+1. List mein 5 subjects ke marks rakhe.
+2. 'har_ek' loop se total = 400 nikala.
+3. total / lambai(marks) se 80% nikla aur grade_batao() ne "Distinction" diya.
+TASK: Marks badalkar [45, 52, 60, 48, 55] rakho aur naya result dekho.
+TASK_EXPECTED: Percentage = 52%, Result = Pass
+ANSWER:
+shuru
+    maan_lo marks = [45, 52, 60, 48, 55]
+    maan_lo total = 0
+    har_ek m in marks toh
+        total = total + m
+    khatam
+    dikhao text(total / 5) + "%"
+khatam
+MISTAKES: Nested 'agar ... warna' mein ek 'khatam' kam lagana.
+QUIZ_Q: 400 / 5 kitna hota hai?
+QUIZ_CHOICES: 75|80|85|90
+QUIZ_ANS: 1
+QUIZ_HINT: 400 ko 5 se divide karo.
+QUIZ_WHY: 400 / 5 = 80 hota hai.
+
+---LESSON---
+NUMBER: 21
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: Dictionaries aur structured information
+GOAL: Key-value jode (dictionary / map) mein ek vyakti ya item ki poori jaankari rakhna.
+ANALOGY: Phone ke contacts ki tarah: "naam" ke saamne "Anuj", "phone" ke saamne number - har cheez apne naam (key) se milti hai!
+YOUNG_NOTE: Ek hi box mein naam, class aur marks sab saaf-saaf rakho!
+SENIOR_NOTE: Dictionary { "key": value } se banti hai taaki data ko position 0, 1 ke bajaye seedhe naam se padh sakein.
+EXPLANATION: List mein position 0, 1 yaad rakhna padta hai, lekin Dictionary mein aap seedhe student["naam"] likh sakte hain.
+CODE:
+shuru
+    maan_lo student = {"naam": "Kavya", "class": 8, "shehar": "Pune"}
+    dikhao "Naam: " + student["naam"]
+    dikhao "Class: " + text(student["class"])
+    dikhao "Shehar: " + student["shehar"]
+khatam
+EXPECTED:
+Naam: Kavya
+Class: 8
+Shehar: Pune
+STEPS:
+1. Curly braces { } mein key aur value likhi gayi.
+2. student["naam"] se seedha "Kavya" mila.
+3. Har field apne naam se aasani se padha ja sakta hai.
+TASK: Ek 'kitab' dictionary banao jismein "title", "author" aur "price" ho, aur print karo.
+TASK_EXPECTED: Kitab ki teeno jaankari screen par aaye.
+ANSWER:
+shuru
+    maan_lo kitab = {"title": "Naag Seekho", "author": "A.R. Labs", "price": 199}
+    dikhao kitab["title"] + " - Rs." + text(kitab["price"])
+khatam
+MISTAKES: Key ka naam quotes " " mein na likhna.
+QUIZ_Q: Dictionary mein kisi value ko kaise nikalte hain?
+QUIZ_CHOICES: dict.0|dict["key"]|dict(key)|dict->key
+QUIZ_ANS: 1
+QUIZ_HINT: Square brackets ke andar key ka naam quotes mein likhte hain.
+QUIZ_WHY: dict["key"] se us key ki value milti hai.
+
+---LESSON---
+NUMBER: 22
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: Files ke saath kaam
+GOAL: 'file_box' module se computer par file likhna aur padhna.
+ANALOGY: Jaise apni diary mein likhkar band kar dete hain aur agle din padhte hain, waise hi program files mein likhta aur padhta hai.
+YOUNG_NOTE: Ab tumhara program apni baatein computer ki hard disk mein save kar sakta hai!
+SENIOR_NOTE: 'lao "file_box"' likhne se file_likho aur file_padho jaise commands mil jaate hain.
+EXPLANATION: Program band hone ke baad bhi agar data bacha kar rakhna ho, toh hum use file mein likhte hain.
+CODE:
+shuru
+    lao "file_box"
+    maan_lo path = script_path("mera_note.txt")
+    file_likho(path, "Namaste! Yeh meri pehli file hai.\n")
+    dikhao file_padho(path)
+khatam
+EXPECTED:
+Namaste! Yeh meri pehli file hai.
+STEPS:
+1. 'lao "file_box"' ne file tools load kiye.
+2. 'file_likho' ne mera_note.txt banakar text likha.
+3. 'file_padho' ne wahi text file se wapas padhkar dikhaya.
+TASK: File mein apna naam aur aaj ka vichar likhkar padho.
+TASK_EXPECTED: Aapka likha hua vichar screen par dikhe.
+ANSWER:
+shuru
+    lao "file_box"
+    maan_lo p = script_path("vichar.txt")
+    file_likho(p, "Roz thoda seekho, aage badho!\n")
+    dikhao file_padho(p)
+khatam
+MISTAKES: 'lao "file_box"' likhe bina 'file_likho' call karna.
+QUIZ_Q: Files ke saath kaam karne ke liye kaunsa module laate hain?
+QUIZ_CHOICES: math_box|file_box|web|game
+QUIZ_ANS: 1
+QUIZ_HINT: File ke liye 'file_box' hota hai.
+QUIZ_WHY: 'lao "file_box"' file padhne aur likhne ke tools deta hai.
+
+---LESSON---
+NUMBER: 23
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: Data save aur load karna
+GOAL: 'file_jodo' se purane data ko mitaye bina nayi lines jodna aur 'file_hai' se check karna.
+ANALOGY: Jaise register mein purane entries ke neeche nayi entry likhte hain, 'file_jodo' wahi karta hai!
+YOUNG_NOTE: Apni digital diary mein roz nayi line jodo!
+SENIOR_NOTE: 'file_likho' purani file ko naye sire se likhta hai, jabki 'file_jodo' purane text ke neeche naya text jodta hai.
+EXPLANATION: Chalo ek diary log banate hain jismein pehle ek line likhte hain aur phir doosri line jodte hain.
+CODE:
+shuru
+    lao "file_box"
+    lao "system"
+    maan_lo logp = script_path("diary_log.txt")
+    file_likho(logp, "Din 1: N.A.A.G. shuru kiya.\n")
+    file_jodo(logp, "Din 2: Files seekh li!\n")
+    agar file_hai(logp) toh
+        dikhao file_padho(logp)
+    khatam
+khatam
+EXPECTED:
+Din 1: N.A.A.G. shuru kiya.
+Din 2: Files seekh li!
+STEPS:
+1. Pehli line 'file_likho' se likhi gayi.
+2. Doosri line 'file_jodo' se usi file mein neeche judi.
+3. 'file_hai' ne check kiya ki file maujood hai ya nahi.
+TASK: Teesri line "Din 3: Project banaya!" jodo aur poori file dikhao.
+TASK_EXPECTED: Teeno lines dikhai dein.
+ANSWER:
+shuru
+    lao "file_box"
+    maan_lo logp = script_path("diary_log.txt")
+    file_likho(logp, "Din 1: N.A.A.G. shuru kiya.\n")
+    file_jodo(logp, "Din 2: Files seekh li!\n")
+    file_jodo(logp, "Din 3: Project banaya!\n")
+    dikhao file_padho(logp)
+khatam
+MISTAKES: Har baar 'file_likho' chalane se purana data mit jaata hai; jodne ke liye 'file_jodo' use karein.
+QUIZ_Q: Purani file ke neeche naya text jodne ke liye kaunsa command hai?
+QUIZ_CHOICES: file_likho|file_jodo|file_padho|file_hai
+QUIZ_ANS: 1
+QUIZ_HINT: Jodne ke liye 'file_jodo' use hota hai.
+QUIZ_WHY: 'file_jodo' existing content ko rakhte hue naya text end mein jodta hai.
+
+---LESSON---
+NUMBER: 24
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: CSV data samajhna
+GOAL: 'table' module se Excel/CSV tarah ke table data ko padhna aur filter karna.
+ANALOGY: Jaise school ki attendance sheet ya Excel table mein rows aur columns hote hain, CSV file bhi waisi hi hoti hai!
+YOUNG_NOTE: Excel jaisi tables ko code se turant filter karo!
+SENIOR_NOTE: CSV mein values comma ',' se alag hoti hain. 'table' module unhe table bana kar ginti aur filter aasan kar deta hai.
+EXPLANATION: 'lao "table"' aur 'lao "file_box"' ki madad se hum ek chhoti CSV file banakar use table ke roop mein dekh sakte hain.
+CODE:
+shuru
+    lao "file_box"
+    lao "table"
+    maan_lo cp = script_path("mini_marks.csv")
+    file_likho(cp, "Name,Marks\nRiya,92\nAman,65\nZoya,88\n")
+    maan_lo tbl = csv_kholo(cp)
+    dikhao "Total Students: " + text(rows_gino(tbl))
+    maan_lo top = filter_bada(tbl, "Marks", 80)
+    dikhao "Toppers (>80): " + text(rows_gino(top))
+khatam
+EXPECTED:
+Total Students: 3
+Toppers (>80): 2
+STEPS:
+1. Comma-separated CSV file likhi gayi.
+2. csv_kholo() ne use table mein badla.
+3. filter_bada(tbl, "Marks", 80) ne 80 se zyada marks wale toppers chhaante.
+TASK: Ek aur student "Kabir,95" CSV mein jodo aur naya Toppers count dekho.
+TASK_EXPECTED: Total Students: 4, Toppers (>80): 3
+ANSWER:
+shuru
+    lao "file_box"
+    lao "table"
+    maan_lo cp = script_path("mini_marks.csv")
+    file_likho(cp, "Name,Marks\nRiya,92\nAman,65\nZoya,88\nKabir,95\n")
+    maan_lo tbl = csv_kholo(cp)
+    dikhao "Total Students: " + text(rows_gino(tbl))
+    dikhao "Toppers (>80): " + text(rows_gino(filter_bada(tbl, "Marks", 80)))
+khatam
+MISTAKES: CSV ke column header ("Marks") ki spelling filter mein alag likh dena.
+QUIZ_Q: CSV file mein ek line ke alag-alag columns kis chinh (symbol) se alag hote hain?
+QUIZ_CHOICES: Semicolon|Comma (,)|Question mark|Plus (+)
+QUIZ_ANS: 1
+QUIZ_HINT: CSV ka matlab hi Comma-Separated Values hota hai.
+QUIZ_WHY: CSV file mein har column comma ',' se alag hota hai.
+
+---LESSON---
+NUMBER: 25
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: JSON information
+GOAL: 'json_box' se structured JSON data padhna aur banana.
+ANALOGY: Jaise parcel ke upar neat label mein har jaankari likhi hoti hai, internet par apps JSON format mein data bhejti hain!
+YOUNG_NOTE: Websites aur mobile apps isi JSON bhasha mein baat karti hain!
+SENIOR_NOTE: 'json_padho' text ko dictionary banata hai aur 'json_likho' wapas JSON text mein badalta hai.
+EXPLANATION: 'lao "json_box"' se hum kisi bhi JSON string se values nikal sakte hain aur nayi JSON bana sakte hain.
+CODE:
+shuru
+    lao "json_box"
+    maan_lo raw = "{\"app\": \"Naag\", \"version\": 1, \"active\": true}"
+    maan_lo data = json_padho(raw)
+    dikhao "App: " + data["app"]
+    dikhao "JSON: " + json_likho(data)
+khatam
+EXPECTED:
+App: Naag
+JSON: {"active":true,"app":"Naag","version":1}
+STEPS:
+1. 'lao "json_box"' load kiya.
+2. json_padho(raw) ne JSON text ko dictionary mein badla.
+3. data["app"] se "Naag" nikla aur json_likho(data) ne wapas JSON text banaya.
+TASK: JSON mein apna "city" aur "pin" padhkar print karo.
+TASK_EXPECTED: City aur pin screen par dikhe.
+ANSWER:
+shuru
+    lao "json_box"
+    maan_lo d = json_padho("{\"city\":\"Indore\",\"pin\":452001}")
+    dikhao d["city"] + " - " + text(d["pin"])
+khatam
+MISTAKES: JSON text mein keys ke around quotes escape (\") karna bhool jaana.
+QUIZ_Q: JSON text ko N.A.A.G. dictionary mein badalne ke liye kaunsa function hai?
+QUIZ_CHOICES: json_padho|csv_kholo|file_padho|text
+QUIZ_ANS: 0
+QUIZ_HINT: JSON padhne ke liye 'json_padho' hota hai.
+QUIZ_WHY: 'json_padho' valid JSON string ko parse karke dictionary/list deta hai.
+
+---LESSON---
+NUMBER: 26
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: Errors ko handle karna
+GOAL: 'koshish ... pakdo ... khatam' se program ko crash hone se bachana.
+ANALOGY: Jaise circus mein trapeze ke neeche safety net laga hota hai, 'koshish ... pakdo' aapke program ka safety net hai!
+YOUNG_NOTE: Agar galti se 0 se divide ho bhi jaye, toh program rukega nahi - pyar se message dikhayega!
+SENIOR_NOTE: 'koshish' ke andar khatarnak step rakhein; agar koi galti aayi toh 'pakdo' use sambhal lega.
+EXPLANATION: Kabhi-kabhi user galat number (jaise 0) daal deta hai. 'koshish ... pakdo' se hum galti ko pakadkar aasan sandesh dikha sakte hain.
+CODE:
+shuru
+    koshish
+        maan_lo a = 10
+        maan_lo b = 0
+        dikhao a / b
+    pakdo err
+        dikhao "Dhyan dein: 0 se divide nahi kar sakte!"
+    khatam
+    dikhao "Program surakshit roop se aage badh gaya."
+khatam
+EXPECTED:
+Dhyan dein: 0 se divide nahi kar sakte!
+Program surakshit roop se aage badh gaya.
+STEPS:
+1. 'koshish' block mein 10 / 0 chala jisse error aaya.
+2. Program crash hone ke bajaye 'pakdo (err)' mein gaya.
+3. Phir neeche wali line bhi aaram se chali!
+TASK: number("abc") ko koshish ... pakdo ke andar chala kar galti pakdo.
+TASK_EXPECTED: Friendly error message dikhe aur program surakshit band ho.
+ANSWER:
+shuru
+    koshish
+        maan_lo n = number("abc")
+        dikhao n
+    pakdo err
+        dikhao "Kripya sirf sahi number likhein."
+    khatam
+khatam
+MISTAKES: 'koshish' ke baad 'pakdo (err)' likhna bhool jaana.
+QUIZ_Q: 'koshish ... pakdo' ka kya fayda hai?
+QUIZ_CHOICES: Program fast chalana|Galti aane par program ko crash hone se bachana|File delete karna|Loop banana
+QUIZ_ANS: 1
+QUIZ_HINT: Yeh ek safety net ki tarah kaam karta hai.
+QUIZ_WHY: 'koshish ... pakdo' runtime errors ko sambhal kar user ko saaf sandesh dikhane deta hai.
+
+---LESSON---
+NUMBER: 27
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: Modules use karna
+GOAL: Built-in standard library modules (math_box, text_box, system) use karna seekhna.
+ANALOGY: Jaise plumber ya electrician apna toolbag saath rakhte hain, N.A.A.G. mein alag-alag kaam ke liye alag toolboxes (modules) hain!
+YOUNG_NOTE: 'lao' likho aur turant naye superpowers paao!
+SENIOR_NOTE: 'lao "math_box"' se average, root, sabse_bada milte hain aur 'lao "text_box"' se text saaf karne ke tools milte hain.
+EXPLANATION: Humein har formula khud nahi likhna padta; 'lao' se bane-banaye bharosemand tools use kar sakte hain.
+CODE:
+shuru
+    lao "math_box"
+    lao "text_box"
+    maan_lo scores = [72, 88, 95, 64]
+    dikhao "Average: " + text(average(scores))
+    dikhao "Sabse Bada: " + text(sabse_bada(scores))
+    dikhao "Clean Name: " + bada(saaf_text("  naag studio  "))
+khatam
+EXPECTED:
+Average: 79.75
+Sabse Bada: 95
+Clean Name: NAAG STUDIO
+STEPS:
+1. math_box aur text_box load hue.
+2. average() aur sabse_bada() ne list ka hisab kiya.
+3. saaf_text() ne extra space hataya aur bada() ne CAPITAL kiya.
+TASK: List [12, 45, 7, 89] mein sabse chhota aur total nikalo.
+TASK_EXPECTED: Sabse Chhota = 7, Total = 153
+ANSWER:
+shuru
+    lao "math_box"
+    maan_lo nums = [12, 45, 7, 89]
+    dikhao "Total = " + text(total(nums))
+    dikhao "Chhota = " + text(sabse_chhota(nums))
+khatam
+MISTAKES: Module ka naam quotes ke bina likhna (sahi: lao "math_box").
+QUIZ_Q: Kisi module ko program mein laane ke liye kaunsa shabd likhte hain?
+QUIZ_CHOICES: bhejo|lao|rakh_lo|kaam
+QUIZ_ANS: 1
+QUIZ_HINT: Toolbox laane ke liye 'lao "..."' likhte hain.
+QUIZ_WHY: 'lao' standard modules aur installed packages ko load karta hai.
+
+---LESSON---
+NUMBER: 28
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: Packages install karna
+GOAL: Samajhna ki doosre developers ke banaye N.A.A.G. packages apne project mein kaise lagate hain.
+ANALOGY: Jaise phone mein Play Store se naya app install karte hain, waise hi 'nvm pkg' se project mein naya package lagta hai.
+YOUNG_NOTE: Apne project mein doosron ke banaye tools jodo!
+SENIOR_NOTE: Offline project mein bhi aap local packages ('nvm pkg add <path>') bina internet ke use kar sakte hain.
+EXPLANATION: Jab aap ek project banate hain ('nvm init my_app'), toh usmein naag.json aur packages/ folder hota hai. Aap apni khud ki .ng module files ya packages import kar sakte hain.
+CODE:
+shuru
+    lao "system"
+    dikhao "Package & Project Commands:"
+    dikhao "1. nvm init mera_project"
+    dikhao "2. nvm pkg add ./mera_package"
+    dikhao "3. nvm pkg verify (SHA-256 + Ed25519 check)"
+    dikhao "Current OS Time: " + samay()
+khatam
+EXPECTED:
+Package & Project Commands:
+1. nvm init mera_project
+2. nvm pkg add ./mera_package
+3. nvm pkg verify (SHA-256 + Ed25519 check)
+STEPS:
+1. 'nvm init' naya project folder banata hai.
+2. 'nvm pkg add' local package aur lockfile jorta hai.
+3. 'nvm pkg verify' bina Python ke native SHA-256 se check karta hai ki sab surakshit hai.
+TASK: Terminal mein ek test folder mein 'nvm init test_app' aur 'nvm run' chalakar dekho.
+TASK_EXPECTED: Naya project ban kar run ho jaye.
+ANSWER:
+shuru
+    dikhao "nvm init test_app && cd test_app && nvm run"
+khatam
+MISTAKES: Project folder ke bahar jakar 'nvm pkg verify' chalana.
+QUIZ_Q: Installed packages ki suraksha aur checksum check karne ke liye kaunsa command hai?
+QUIZ_CHOICES: nvm pkg verify|nvm delete|nvm clear|nvm stop
+QUIZ_ANS: 0
+QUIZ_HINT: Check karne ke liye 'verify' shabd use hota hai.
+QUIZ_WHY: 'nvm pkg verify' har package ka SHA-256 integrity checksum check karta hai.
+
+---LESSON---
+NUMBER: 29
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: Simple website backend
+GOAL: 'web' module se apna HTML web page aur interactive button banana.
+ANALOGY: Jaise dukaan ke bahar ek board lagate hain jis par naam aur jaankari likhi ho, 'web' module browser ke liye page taiyaar karta hai.
+YOUNG_NOTE: Apni khud ki mini website code se banao!
+SENIOR_NOTE: 'page_banao', 'heading', 'para' aur 'button' se ek poora web page taiyaar hota hai; 'site_chalao(8080)' use local server par chalu karta hai.
+EXPLANATION: N.A.A.G. mein website banana bahut aasan hai. Neeche wala code ek poora web page structure taiyaar karta hai.
+CODE:
+shuru
+    lao "web"
+    page_banao("Meri Pehli Naag Website")
+    heading("Namaste! Yeh Mera Web Page Hai")
+    para("N.A.A.G. se bana hua offline-ready web portal.")
+    button("Click Karo", "Shabash! Button kaam kar raha hai!")
+    dikhao "Web page taiyaar hai! Live chalane ke liye site_chalao(8080) jodein."
+khatam
+EXPECTED:
+Web page taiyaar hai! Live chalane ke liye site_chalao(8080) jodein.
+STEPS:
+1. 'lao "web"' ne web builder tools load kiye.
+2. page_banao(), heading(), para(), button() ne page ka hissa banaya.
+3. 'site_chalao(8080)' lagane par http://localhost:8080 par website khul jati hai.
+TASK: Heading aur button ka sandesh apne hisab se badlo aur examples/projects_learning/08_simple_http_backend.ng dekho.
+TASK_EXPECTED: Web page taiyaar message dikhe.
+ANSWER:
+shuru
+    lao "web"
+    page_banao("School Notice Board")
+    heading("Aaj Ka Suvichar")
+    para("Mehnat ka phal meetha hota hai.")
+    button("Padh Liya", "Dhanyavaad!")
+    dikhao "Notice Board Page Ready!"
+khatam
+MISTAKES: 'page_banao' likhe bina seedha 'button' ya 'heading' bulana.
+QUIZ_Q: Local web server ko port 8080 par chalu karne ke liye kaunsa command hai?
+QUIZ_CHOICES: site_chalao(8080)|file_likho(8080)|pucho(8080)|varg(8080)
+QUIZ_ANS: 0
+QUIZ_HINT: Website chalane ke liye 'site_chalao(...)' likhte hain.
+QUIZ_WHY: 'site_chalao(8080)' port 8080 par built-in HTTP server start karta hai.
+
+---LESSON---
+NUMBER: 30
+LEVEL: LEVEL 3 - Real Programs Banana
+TITLE: Complete mini application
+GOAL: Level 1, 2 aur 3 ke sabhi concepts (functions, lists, files, errors, math) ko milakar ek poora Mini Expense Manager banana.
+ANALOGY: Ghar ke mahine bhar ke kharch ki diary, jo khud total, sabse bada kharch aur file backup banati hai!
+YOUNG_NOTE: Badhai ho! Tum ab ek poora asli software bana rahe ho!
+SENIOR_NOTE: Is capstone program mein data file mein save hota hai, calculation hoti hai, aur error safety bhi lagi hai.
+EXPLANATION: Yeh aapka pehla complete mini application hai: kharch ki list rakhta hai, total aur average nikalta hai, aur file mein report save karta hai.
+CODE:
+shuru
+    lao "math_box"
+    lao "file_box"
+
+    kaam report_banao(items, amounts)
+        maan_lo kul = total(amounts)
+        maan_lo avg = average(amounts)
+        maan_lo max_amt = sabse_bada(amounts)
+        maan_lo summary = "=== Mini Kharch Report ===\n"
+        maan_lo i = 0
+        jab_tak i < lambai(items) toh
+            summary = summary + items[i] + ": Rs." + text(amounts[i]) + "\n"
+            i = i + 1
+        khatam
+        summary = summary + "Kul Kharch: Rs." + text(kul) + "\n"
+        summary = summary + "Average: Rs." + text(avg) + " | Sabse Bada: Rs." + text(max_amt) + "\n"
+        wapas summary
+    khatam
+
+    koshish
+        maan_lo items = ["Doodh", "Sabzi", "Kitab", "Bijli Bill"]
+        maan_lo amounts = [60, 140, 250, 550]
+        maan_lo rep = report_banao(items, amounts)
+        maan_lo out_path = script_path("kharch_report.txt")
+        file_likho(out_path, rep)
+        dikhao file_padho(out_path)
+    pakdo err
+        dikhao "Report banane mein dikkat aayi: " + err
+    khatam
+khatam
+EXPECTED:
+=== Mini Kharch Report ===
+Doodh: Rs.60
+Sabzi: Rs.140
+Kitab: Rs.250
+Bijli Bill: Rs.550
+Kul Kharch: Rs.1000
+Average: Rs.250 | Sabse Bada: Rs.550
+STEPS:
+1. 'report_banao' function ne math_box se total, average aur max nikala.
+2. 'koshish ... pakdo' ne poore kaam ko surakshit rakha.
+3. Report file mein save hokar screen par dikhi.
+TASK: Ek naya kharch "Bus Ticket" (Rs. 100) jodo aur naya Kul Kharch dekho.
+TASK_EXPECTED: Kul Kharch: Rs.1100
+ANSWER:
+shuru
+    lao "math_box"
+    maan_lo amounts = [60, 140, 250, 550, 100]
+    dikhao "Naya Kul Kharch: Rs." + text(total(amounts))
+khatam
+MISTAKES: 'items' aur 'amounts' list ki lambai alag-alag rakhna.
+QUIZ_Q: Ek asli mini application mein data hamesha ke liye kaise bachaya jata hai?
+QUIZ_CHOICES: Sirf dikhao se|Files (ya JSON/CSV) mein save karke|Loop band karke|Comment likhkar
+QUIZ_ANS: 1
+QUIZ_HINT: Program band hone ke baad bhi file mein likha data rehta hai.
+QUIZ_WHY: Files, CSV ya JSON mein save karne se data program band hone ke baad bhi surakshit rehta hai.

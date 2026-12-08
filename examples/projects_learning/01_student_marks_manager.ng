@@ -1,0 +1,20 @@
+// Project: Student Marks Manager (Intermediate)
+// Goal: Calculate total, percentage, highest score, and grade for a class list
+shuru
+    lao "math_box"
+    maan_lo students = [
+        {"naam": "Aarav", "marks": [85, 78, 92, 88]},
+        {"naam": "Diya", "marks": [62, 70, 68, 74]},
+        {"naam": "Kabir", "marks": [95, 91, 94, 96]}
+    ]
+    dikhao "=== Student Marks Manager ==="
+    har_ek s in students toh
+        maan_lo tot = total(s["marks"])
+        maan_lo avg = average(s["marks"])
+        maan_lo status = "Pass"
+        agar avg >= 85 toh
+            status = "Merit"
+        khatam
+        dikhao s["naam"] + " | Total: " + text(tot) + " | Avg: " + text(avg) + "% | " + status
+    khatam
+khatam

@@ -1,0 +1,10 @@
+// Title: 04. Addition & Subtraction
+// What: Demonstrates basic addition and subtraction on two numbers.
+// Concepts: maan_lo, +, -, text()
+// Expected: Jod = 60, Ghataav = 30
+shuru
+    maan_lo a = 45
+    maan_lo b = 15
+    dikhao "Jod = " + text(a + b)
+    dikhao "Ghataav = " + text(a - b)
+khatam

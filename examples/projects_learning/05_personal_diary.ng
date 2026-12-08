@@ -1,0 +1,10 @@
+// Project: Personal Diary (Intermediate)
+// Goal: Append dated entries safely to a local file
+shuru
+    lao "file_box"
+    maan_lo diary_file = script_path("personal_diary.txt")
+    file_likho(diary_file, "=== Meri Personal Diary ===\n")
+    file_jodo(diary_file, "Entry 1: Aaj N.A.A.G. mein file handling seekhi.\n")
+    file_jodo(diary_file, "Entry 2: Apna offline diary app banaya!\n")
+    dikhao file_padho(diary_file)
+khatam

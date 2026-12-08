@@ -1,0 +1,15 @@
+// Title: 03. Age Calculator
+// What: Calculates age from birth year and checks voting eligibility.
+// Concepts: maan_lo, subtraction, agar..toh..warna
+// Expected: Umar: 21 saal / Aap vote kar sakte ho!
+shuru
+    maan_lo birth_year = 2005
+    maan_lo current_year = 2026
+    maan_lo umar = current_year - birth_year
+    dikhao "Umar: " + text(umar) + " saal"
+    agar umar >= 18 toh
+        dikhao "Aap vote kar sakte ho!"
+    warna
+        dikhao "Aap abhi 18 se kam ho."
+    khatam
+khatam

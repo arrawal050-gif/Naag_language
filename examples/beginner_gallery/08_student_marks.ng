@@ -1,0 +1,17 @@
+// Title: 08. Student Marks
+// What: Computes total and average marks for a student.
+// Concepts: math_box, list, agar..toh
+// Expected: Total = 264, Average = 88, Grade = A
+shuru
+    lao "math_box"
+    maan_lo marks = [85, 92, 87]
+    maan_lo tot = total(marks)
+    maan_lo avg = average(marks)
+    dikhao "Total = " + text(tot)
+    dikhao "Average = " + text(avg)
+    agar avg >= 80 toh
+        dikhao "Grade = A"
+    warna
+        dikhao "Grade = B"
+    khatam
+khatam

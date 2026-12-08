@@ -1,0 +1,16 @@
+// Project: Contact Book (Intermediate)
+// Goal: Store and search contacts using dictionaries and lists
+shuru
+    maan_lo contacts = [
+        {"naam": "Rohan", "phone": "9876500001", "city": "Indore"},
+        {"naam": "Meera", "phone": "9876500002", "city": "Bhopal"},
+        {"naam": "Suman", "phone": "9876500003", "city": "Jaipur"}
+    ]
+    maan_lo search_name = "Meera"
+    dikhao "=== Contact Book ==="
+    har_ek c in contacts toh
+        agar c["naam"] == search_name toh
+            dikhao "Found: " + c["naam"] + " (" + c["city"] + ") - " + c["phone"]
+        khatam
+    khatam
+khatam

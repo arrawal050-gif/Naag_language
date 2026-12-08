@@ -1,0 +1,140 @@
+---EXERCISE---
+ID: 1
+LESSON: 2
+TYPE: choose_expr
+PROMPT: Computer screen par Namaste dikhane ke liye kaunsi line likhoge?
+CHOICES: likho Namaste|dikhao "Namaste"|print = Namaste|shuru "Namaste"
+CORRECT_CHOICE: 1
+HINT: Screen par kuch dikhane ke liye 'dikhao' aur text ke liye double quotes " " lagate hain.
+WRONG_EXPLAIN: N.A.A.G. mein text dikhane ke liye 'dikhao' command aur quotes " " zaroori hain.
+SOLUTION: dikhao "Namaste"
+
+---EXERCISE---
+ID: 2
+LESSON: 6
+TYPE: predict_output
+PROMPT: Is program ko chalane par screen par kya dikhega?
+STARTER:
+shuru
+    maan_lo x = 8
+    maan_lo y = 3
+    dikhao (x + y) * 2
+khatam
+CHOICES: 14|22|16|11
+CORRECT_CHOICE: 1
+HINT: Pehle bracket ke andar (8 + 3) jod kar 11 nikalo, phir 2 se guna karo.
+WRONG_EXPLAIN: Bracket () ke andar ka kaam pehle hota hai: 8 + 3 = 11, phir 11 * 2 = 22.
+SOLUTION: 22
+
+---EXERCISE---
+ID: 3
+LESSON: 11
+TYPE: fill_line
+PROMPT: Is code mein khali jagah (___) mein kya aayega taaki 18 ya zyada umar par "Eligible" dikhe?
+STARTER:
+shuru
+    maan_lo age = 20
+    ___ age >= 18 toh
+        dikhao "Eligible"
+    khatam
+khatam
+CHOICES: jab_tak|agar|warna|kaam
+CORRECT_CHOICE: 1
+HINT: Faisla (condition) check karne ke liye 'agar ... toh' lagate hain.
+WRONG_EXPLAIN: Shart check karne ke liye 'agar' likha jata hai, 'jab_tak' loop ke liye hota hai.
+SOLUTION: agar age >= 18 toh
+
+---EXERCISE---
+ID: 4
+LESSON: 8
+TYPE: fix_mistake
+PROMPT: Is program mein ek chhoti si galti hai jisse yeh nahi chal raha. Use theek karke chalao taaki "Namaste Naag" print ho!
+STARTER:
+shuru
+    maan_lo bhasha = "Naag"
+    dikhao "Namaste " + bhaasha
+khatam
+EXPECTED_STDOUT: Namaste Naag
+HINT: Line 2 mein variable ka naam 'bhasha' hai, lekin line 3 mein spelling alag hai!
+WRONG_EXPLAIN: Variable ki spelling har jagah ek jaisi honi chahiye ('bhasha').
+SOLUTION:
+shuru
+    maan_lo bhasha = "Naag"
+    dikhao "Namaste " + bhasha
+khatam
+
+---EXERCISE---
+ID: 5
+LESSON: 14
+TYPE: complete_program
+PROMPT: Is program ko poora karo taaki 1 se 4 tak sabhi numbers ka jod (10) print ho.
+STARTER:
+shuru
+    maan_lo total = 0
+    maan_lo i = 1
+    jab_tak i <= 4 toh
+        // Yahan total mein i jodo
+        i = i + 1
+    khatam
+    dikhao total
+khatam
+EXPECTED_STDOUT: 10
+HINT: Loop ke andar 'total = total + i' likho.
+WRONG_EXPLAIN: Har chakkar mein 'total' mein 'i' jodna zaroori hai tabhi aakhri jod 10 aayega.
+SOLUTION:
+shuru
+    maan_lo total = 0
+    maan_lo i = 1
+    jab_tak i <= 4 toh
+        total = total + i
+        i = i + 1
+    khatam
+    dikhao total
+khatam
+
+---EXERCISE---
+ID: 6
+LESSON: 19
+TYPE: write_program
+PROMPT: Ek N.A.A.G. program likho jo 'kaam double_karo(n)' banaye aur double_karo(15) ka result (30) screen par dikhaye.
+STARTER:
+shuru
+    // Apna function yahan likho
+khatam
+EXPECTED_STDOUT: 30
+HINT: 'kaam double_karo(n)' ke andar 'wapas n * 2' likho aur neeche 'dikhao double_karo(15)' likho.
+WRONG_EXPLAIN: Program chalane par output exactly 30 aana chahiye.
+SOLUTION:
+shuru
+    kaam double_karo(n)
+        wapas n * 2
+    khatam
+    dikhao double_karo(15)
+khatam
+
+---EXERCISE---
+ID: 7
+LESSON: 16
+TYPE: predict_output
+PROMPT: Is list program ka output kya hoga?
+STARTER:
+shuru
+    maan_lo items = ["Pen", "Pencil", "Book"]
+    dikhao items[1]
+khatam
+CHOICES: Pen|Pencil|Book|3
+CORRECT_CHOICE: 1
+HINT: List ki ginti 0 se shuru hoti hai: 0 par Pen, 1 par kya hai?
+WRONG_EXPLAIN: Computer list mein 0 se ginta hai, isliye items[1] doosra item "Pencil" dega.
+SOLUTION: Pencil
+
+---EXERCISE---
+ID: 8
+LESSON: 26
+TYPE: choose_expr
+PROMPT: Program ko error aane par crash hone se bachane ke liye kaunsa block use karte hain?
+CHOICES: shuru ... khatam|agar ... toh|koshish ... pakdo|jab_tak ... toh
+CORRECT_CHOICE: 2
+HINT: Hindi mein 'try' ko 'koshish' aur 'catch' ko 'pakdo' kehte hain.
+WRONG_EXPLAIN: 'koshish ... pakdo' runtime errors ko sambhal kar program ko surakshit rakhta hai.
+SOLUTION: koshish ... pakdo

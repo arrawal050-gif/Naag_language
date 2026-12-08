@@ -1,0 +1,12 @@
+// Title: 05. Multiplication Table
+// What: Prints the multiplication table of 7 from 1 to 10.
+// Concepts: jab_tak..toh..khatam, multiplication
+// Expected: 7 x 1 = 7 ... 7 x 10 = 70
+shuru
+    maan_lo num = 7
+    maan_lo i = 1
+    jab_tak i <= 10 toh
+        dikhao text(num) + " x " + text(i) + " = " + text(num * i)
+        i = i + 1
+    khatam
+khatam

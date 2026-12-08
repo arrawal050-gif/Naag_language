@@ -1,0 +1,16 @@
+// Project: Daily Expense Calculator (Intermediate)
+// Goal: Track daily expenses, find total, average, and highest spend
+shuru
+    lao "math_box"
+    maan_lo kharch = [120, 45, 280, 90, 165]
+    maan_lo items = ["Sabzi", "Chai", "Kirana", "Auto", "Dawai"]
+    dikhao "=== Daily Expense Calculator ==="
+    maan_lo i = 0
+    jab_tak i < lambai(items) toh
+        dikhao items[i] + ": Rs." + text(kharch[i])
+        i = i + 1
+    khatam
+    dikhao "Total Kharch: Rs." + text(total(kharch))
+    dikhao "Average: Rs." + text(average(kharch))
+    dikhao "Sabse Bada Kharch: Rs." + text(sabse_bada(kharch))
+khatam
