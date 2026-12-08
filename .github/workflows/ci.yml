@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install native TLS/HTTP dependencies
+        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libssl-dev
       - name: Set up Python & cryptography
         uses: actions/setup-python@v5
         with:
@@ -21,7 +23,19 @@ jobs:
       - name: Build nvm (Release)
         run: |
           mkdir -p bin
-          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/platform.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread -ldl
+          gcc -O2 -c third_party/monocypher/monocypher.c -Ithird_party/monocypher -o bin/monocypher.o
+          gcc -O2 -c third_party/monocypher/monocypher-ed25519.c -Ithird_party/monocypher -o bin/monocypher_ed.o
+          gcc -O2 -c third_party/miniz/miniz.c -Ithird_party/miniz -o bin/miniz.o
+          gcc -O2 -c third_party/miniz/miniz_tdef.c -Ithird_party/miniz -o bin/miniz_tdef.o
+          gcc -O2 -c third_party/miniz/miniz_tinfl.c -Ithird_party/miniz -o bin/miniz_tinfl.o
+          gcc -O2 -c third_party/miniz/miniz_zip.c -Ithird_party/miniz -o bin/miniz_zip.o
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pthread -Iinclude -Ithird_party/monocypher -Ithird_party/miniz \
+            src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp \
+            src/native_crypto.cpp src/native_registry.cpp src/pkg.cpp src/platform.cpp \
+            src/serializer.cpp src/stdlib.cpp src/vm.cpp \
+            bin/monocypher.o bin/monocypher_ed.o bin/miniz.o bin/miniz_tdef.o bin/miniz_tinfl.o bin/miniz_zip.o \
+            -o bin/nvm -lcurl -lcrypto -lpthread -ldl
+          rm -f bin/*.o
       - name: Package Linux Release & Checksums
         run: |
           bash packaging/package_unix.sh
@@ -30,7 +44,19 @@ jobs:
         run: python3 tests/run_tests.py
       - name: Build & Run Sanitizer Build (ASan + UBSan)
         run: |
-          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/platform.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm -lpthread -ldl
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -c third_party/monocypher/monocypher.c -Ithird_party/monocypher -o bin/monocypher.o
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -c third_party/monocypher/monocypher-ed25519.c -Ithird_party/monocypher -o bin/monocypher_ed.o
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -c third_party/miniz/miniz.c -Ithird_party/miniz -o bin/miniz.o
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -c third_party/miniz/miniz_tdef.c -Ithird_party/miniz -o bin/miniz_tdef.o
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -c third_party/miniz/miniz_tinfl.c -Ithird_party/miniz -o bin/miniz_tinfl.o
+          gcc -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -c third_party/miniz/miniz_zip.c -Ithird_party/miniz -o bin/miniz_zip.o
+          g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -Iinclude -Ithird_party/monocypher -Ithird_party/miniz \
+            src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp \
+            src/native_crypto.cpp src/native_registry.cpp src/pkg.cpp src/platform.cpp \
+            src/serializer.cpp src/stdlib.cpp src/vm.cpp \
+            bin/monocypher.o bin/monocypher_ed.o bin/miniz.o bin/miniz_tdef.o bin/miniz_tinfl.o bin/miniz_zip.o \
+            -o bin/nvm -lcurl -lcrypto -lpthread -ldl
+          rm -f bin/*.o
           python3 tests/run_tests.py
 
   test-windows:
@@ -66,7 +92,19 @@ jobs:
       - name: Build nvm (portable CLI/VM only, no Win32 Studio)
         run: |
           mkdir -p bin
-          clang++ -std=c++17 -O2 -Wall -Wextra -Iinclude src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp src/pkg.cpp src/platform.cpp src/serializer.cpp src/stdlib.cpp src/vm.cpp -o bin/nvm
+          clang -O2 -c third_party/monocypher/monocypher.c -Ithird_party/monocypher -o bin/monocypher.o
+          clang -O2 -c third_party/monocypher/monocypher-ed25519.c -Ithird_party/monocypher -o bin/monocypher_ed.o
+          clang -O2 -c third_party/miniz/miniz.c -Ithird_party/miniz -o bin/miniz.o
+          clang -O2 -c third_party/miniz/miniz_tdef.c -Ithird_party/miniz -o bin/miniz_tdef.o
+          clang -O2 -c third_party/miniz/miniz_tinfl.c -Ithird_party/miniz -o bin/miniz_tinfl.o
+          clang -O2 -c third_party/miniz/miniz_zip.c -Ithird_party/miniz -o bin/miniz_zip.o
+          clang++ -std=c++17 -O2 -Wall -Wextra -Iinclude -Ithird_party/monocypher -Ithird_party/miniz \
+            src/autofix.cpp src/compiler.cpp src/dap.cpp src/lexer.cpp src/main.cpp \
+            src/native_crypto.cpp src/native_registry.cpp src/pkg.cpp src/platform.cpp \
+            src/serializer.cpp src/stdlib.cpp src/vm.cpp \
+            bin/monocypher.o bin/monocypher_ed.o bin/miniz.o bin/miniz_tdef.o bin/miniz_tinfl.o bin/miniz_zip.o \
+            -o bin/nvm -lcurl
+          rm -f bin/*.o
       - name: Package macOS Release & Checksums
         run: |
           bash packaging/package_unix.sh

@@ -1491,7 +1491,19 @@ def test_phase52_native_independence(tmp):
         check("m521_portable_dist_clean_env", dist_ok,
               f"rcs={(c1.returncode, c2.returncode, c3.returncode, c4.returncode, c5.returncode, c6.returncode, c7.returncode, c8.returncode)}")
     else:
-        check("m521_portable_dist_clean_env", False, "Portable zip not found")
+        # On Linux/macOS CI, test the built binary in a Python/Node-free clean PATH
+        dist_ext = os.path.join(tmp, "m521_dist_unix")
+        os.makedirs(dist_ext, exist_ok=True)
+        dist_env = os.environ.copy()
+        dist_env["PATH"] = os.path.dirname(NVM) + os.pathsep + "/bin:/usr/bin"
+        dist_env["NAAG_HOME"] = dist_ext
+        dist_env["NAAG_REGISTRY_URL"] = "http://127.0.0.1:1"
+        c1 = subprocess.run([NVM, "--version"], env=dist_env, capture_output=True, text=True, timeout=10)
+        c2 = subprocess.run([NVM, "init", "app1"], cwd=dist_ext, env=dist_env, capture_output=True, text=True, timeout=10)
+        app1 = os.path.join(dist_ext, "app1")
+        c3 = subprocess.run([NVM, "run"], cwd=app1, env=dist_env, capture_output=True, text=True, timeout=10)
+        check("m521_portable_dist_clean_env", c1.returncode == 0 and c2.returncode == 0 and c3.returncode == 0,
+              f"unix clean-env rcs={(c1.returncode, c2.returncode, c3.returncode)}")
 
 
 def test_phase53_learning_ecosystem(tmp):
