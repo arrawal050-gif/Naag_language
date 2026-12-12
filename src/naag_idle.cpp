@@ -629,11 +629,13 @@ bool loadFileIntoEditor(const std::string& path) {
     return true;
 }
 
-bool writeEditorToPath(const std::string& path) {
+bool writeEditorToPath(const std::string& path, bool showError = true) {
     std::string normalized = normalizeLf(getRichEditTextExact());
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     if (!out) {
-        MessageBoxA(g_mainWnd, ("Failed to save file:\n" + path).c_str(), "Save Error", MB_OK | MB_ICONERROR);
+        if (showError) {
+            MessageBoxA(g_mainWnd, ("Failed to save file:\n" + path).c_str(), "Save Error", MB_OK | MB_ICONERROR);
+        }
         return false;
     }
     out.write(normalized.data(), static_cast<std::streamsize>(normalized.size()));
@@ -648,13 +650,17 @@ bool writeEditorToPath(const std::string& path) {
 
 bool saveCurrentFile(bool forceDialog) {
     if (!forceDialog && !g_currentFile.empty()) {
-        bool ok = writeEditorToPath(g_currentFile);
-        if (ok) runDiagnosticsCheck();
-        return ok;
+        if (writeEditorToPath(g_currentFile, false)) {
+            runDiagnosticsCheck();
+            return true;
+        }
+        // Read-only location (e.g., Program Files\...\examples): fall back to Save As in Documents\NaagPrograms
+        forceDialog = true;
     }
     char fileBuf[MAX_PATH] = "untitled.ng";
     if (!g_currentFile.empty()) {
-        lstrcpynA(fileBuf, g_currentFile.c_str(), MAX_PATH);
+        std::string userCopy = naag::studio::getDefaultUserProgramsDir() + "\\" + getFileName(g_currentFile);
+        lstrcpynA(fileBuf, forceDialog && !g_currentFile.empty() ? userCopy.c_str() : g_currentFile.c_str(), MAX_PATH);
     }
     OPENFILENAMEA ofn{};
     ofn.lStructSize = sizeof(ofn);
@@ -808,7 +814,9 @@ void runNvmInTerminal(bool compileOnly) {
         appendTerminalText("[Info] A Naag process is already running (press Shift+F5 to stop)...\n");
         return;
     }
-    if (!saveCurrentFile(false)) return;
+    if (g_isModified || g_currentFile.empty()) {
+        if (!saveCurrentFile(false)) return;
+    }
     if (!fileExists(g_nvmPath)) {
         appendTerminalText("[Error] nvm.exe not found at: " + g_nvmPath + "\n");
         return;
@@ -938,7 +946,9 @@ void startOrContinueDebug() {
         sendDapJson("{\"seq\":" + std::to_string(g_dapSeq++) + ",\"type\":\"request\",\"command\":\"continue\"}");
         return;
     }
-    if (!saveCurrentFile(false)) return;
+    if (g_isModified || g_currentFile.empty()) {
+        if (!saveCurrentFile(false)) return;
+    }
     if (!fileExists(g_nvmPath)) return;
 
     SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
@@ -2305,7 +2315,9 @@ void showExampleGallery(HWND hwnd) {
 }
 
 void showStepVisualizer(HWND hwnd) {
-    if (!saveCurrentFile(false)) return;
+    if (g_isModified || g_currentFile.empty()) {
+        if (!saveCurrentFile(false)) return;
+    }
     if (!g_dapRunning.load()) {
         startOrContinueDebug();
     }
@@ -3007,17 +3019,25 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int nCmdShow
     g_brStatus   = CreateSolidBrush(COL_BG_STATUS);
     g_brEditorBg = CreateSolidBrush(COL_BG_EDITOR);
 
-    HICON hAppIcon = LoadIconA(hInstance, MAKEINTRESOURCEA(IDI_APP_ICON));
+    HICON hAppIcon = static_cast<HICON>(LoadImageA(
+        hInstance, MAKEINTRESOURCEA(IDI_APP_ICON), IMAGE_ICON,
+        GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR));
+    HICON hAppIconSm = static_cast<HICON>(LoadImageA(
+        hInstance, MAKEINTRESOURCEA(IDI_APP_ICON), IMAGE_ICON,
+        GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
     if (!hAppIcon) hAppIcon = LoadIconA(nullptr, IDI_APPLICATION);
+    if (!hAppIconSm) hAppIconSm = hAppIcon;
 
-    WNDCLASSA wc{};
+    WNDCLASSEXA wc{};
+    wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = MainWndProc;
     wc.hInstance = hInstance;
     wc.lpszClassName = "NaagStudioMainClass";
     wc.hCursor = LoadCursorA(nullptr, IDC_ARROW);
     wc.hIcon = hAppIcon;
+    wc.hIconSm = hAppIconSm;
     wc.hbrBackground = g_brEditorBg;
-    RegisterClassA(&wc);
+    RegisterClassExA(&wc);
 
     g_prefs = naag::studio::loadStudioPrefs();
     g_progress = naag::studio::loadLearningProgress();
@@ -3028,6 +3048,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR lpCmdLine, int nCmdShow
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 1200, 760,
         nullptr, createStudioMenu(), hInstance, nullptr);
     if (!hwnd) return 1;
+    SendMessageA(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(hAppIcon));
+    SendMessageA(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hAppIconSm));
 
     applyStudioPreferences(hwnd);
     ShowWindow(hwnd, nCmdShow);
