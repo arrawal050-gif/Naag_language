@@ -1,4 +1,5 @@
 # Naag Programming Language (`NVM`)
+<!-- ZENODO_DOI_BADGE_HERE -->
 
 **Naag** is a standalone Hinglish programming language compiled to `.ngc` binary bytecode and executed by the stack-based **Naag Virtual Machine (`nvm.exe`)**, built in C++17.
 
@@ -84,3 +85,12 @@ nvm run <file.ngc>     Execute a compiled .ngc bytecode file
 - `examples/02_logic_loops.ng` — Nested `agar`/`nahi_to`/`warna` and `jab_tak` with `agla`/`bas_kar`
 - `examples/03_functions_lists.ng` — Recursive `kaam` functions and dynamic `list` operations
 - `examples/04_csv_and_web.ng` — `math_box`, `file_box`, `table` (`students.csv`), and `web` server
+
+---
+
+## Author & Attribution
+
+- **Founder & Creator:** Anuj Rawal (A.R. Labs)
+- **Official Website:** https://ar-labs-theta.vercel.app/
+- **License:** MIT License (see [LICENSE](LICENSE))
+- **Citation:** Academic citation metadata is provided in [CITATION.cff](CITATION.cff).
