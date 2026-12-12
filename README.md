@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/naag_logo.png" alt="N.A.A.G. Official Logo" width="140">
+</p>
+
 # Naag Programming Language (`NVM`)
 
 **Naag** is a standalone Hinglish programming language compiled to `.ngc` binary bytecode and executed by the stack-based **Naag Virtual Machine (`nvm.exe`)**, built in C++17.

@@ -4,7 +4,7 @@
   "description": "Syntax highlighting, snippets, compiler diagnostics, project build/run, and integrated DAP debugger for N.A.A.G. (.ng)",
   "version": "2.0.0",
   "publisher": "naag-lang",
-  "icon": "icons/naag-icon.svg",
+  "icon": "icons/naag_logo.png",
   "main": "./extension.js",
   "engines": {
     "vscode": "^1.70.0"

@@ -58,6 +58,7 @@ def build_win64_portable() -> str:
             zi.compress_type = zipfile.ZIP_DEFLATED
             zf.writestr(zi, open(exe_path, "rb").read())
         add_tree(zf, os.path.join(ROOT, "Doc"), "Doc")
+        add_tree(zf, os.path.join(ROOT, "assets"), "assets")
         add_tree(zf, os.path.join(ROOT, "examples"), "examples")
         add_tree(zf, os.path.join(ROOT, "resources"), "resources")
         add_tree(zf, os.path.join(ROOT, "website"), "website")
