@@ -1,5 +1,5 @@
 # Naag Programming Language (`NVM`)
-<!-- ZENODO_DOI_BADGE_HERE -->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25123218.svg)](https://doi.org/10.5281/zenodo.25123218)
 
 **Naag** is a standalone Hinglish programming language compiled to `.ngc` binary bytecode and executed by the stack-based **Naag Virtual Machine (`nvm.exe`)**, built in C++17.
 
@@ -90,7 +90,12 @@ nvm run <file.ngc>     Execute a compiled .ngc bytecode file
 
 ## Author & Attribution
 
-- **Founder & Creator:** Anuj Rawal (A.R. Labs)
+- **Founder & Inventor:** Anuj Rawal (A.R. Labs)
 - **Official Website:** https://ar-labs-theta.vercel.app/
+- **Zenodo DOI:** [10.5281/zenodo.25123218](https://doi.org/10.5281/zenodo.25123218)
 - **License:** MIT License (see [LICENSE](LICENSE))
-- **Citation:** Academic citation metadata is provided in [CITATION.cff](CITATION.cff).
+- **Citation:** Academic citation metadata is provided in [CITATION.cff](CITATION.cff):
+
+```text
+Rawal, A. (2026). Naag Programming Language (NVM) (v1.0.1). Zenodo. https://doi.org/10.5281/zenodo.25123218
+```

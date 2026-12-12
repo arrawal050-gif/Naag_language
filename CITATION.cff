@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use, study, or reference the Naag Programming Language, please cite it as below."
 title: "Naag Programming Language (NVM)"
 version: "1.0.1"
+doi: "10.5281/zenodo.25123218"
 date-released: 2026-12-12
 url: "https://ar-labs-theta.vercel.app/"
 repository-code: "https://github.com/arrawal050-gif/Naag_language"
